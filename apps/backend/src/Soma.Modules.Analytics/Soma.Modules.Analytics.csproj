@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Soma.Common\Soma.Common.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Students\Soma.Modules.Students.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Fees\Soma.Modules.Fees.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Attendance\Soma.Modules.Attendance.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.7" />
+  </ItemGroup>
+
+</Project>

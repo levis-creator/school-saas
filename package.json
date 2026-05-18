@@ -1,0 +1,18 @@
+{
+  "name": "school-saas",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "concurrently -k -n frontend,marketing,admin,docs -c blue,green,magenta,yellow \"npm:dev:frontend\" \"npm:dev:marketing\" \"npm:dev:platform-admin\" \"npm:dev:docs\"",
+    "dev:frontend": "cross-env NODE_OPTIONS=--dns-result-order=ipv4first pnpm -C apps/frontend dev --port 3000",
+    "dev:marketing": "cross-env NODE_OPTIONS=--dns-result-order=ipv4first pnpm -C apps/marketing dev --port 3001",
+    "dev:platform-admin": "cross-env NODE_OPTIONS=--dns-result-order=ipv4first pnpm -C apps/platform-admin dev --port 3002",
+    "dev:docs": "cross-env NODE_OPTIONS=--dns-result-order=ipv4first pnpm -C apps/docs dev --port 3003",
+    "build": "concurrently -n frontend,marketing,admin,docs -c blue,green,magenta,yellow \"pnpm -C apps/frontend build\" \"pnpm -C apps/marketing build\" \"pnpm -C apps/platform-admin build\" \"pnpm -C apps/docs build\"",
+    "install:all": "pnpm -C apps/frontend install && pnpm -C apps/marketing install && pnpm -C apps/platform-admin install && pnpm -C apps/docs install"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "cross-env": "^7.0.3"
+  }
+}

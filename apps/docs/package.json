@@ -1,0 +1,22 @@
+{
+  "name": "docs",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build"
+  },
+  "dependencies": {
+    "@formkit/nuxt": "^2.0.0",
+    "@nuxt/fonts": "^0.14.0",
+    "@nuxt/kit": "^4.4.5",
+    "better-sqlite3": "^12.6.2",
+    "docus": "latest",
+    "nuxt": "^4.3.1",
+    "zod": "^4.4.3",
+    "zod-to-json-schema": "^3.25.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "zod": "^4.4.3"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+using Soma.Common.Dtos;
+using Soma.Modules.Students.Dtos;
+
+namespace Soma.Modules.Students.Services;
+
+public interface IStudentService
+{
+    Task<PaginatedResponse<StudentListItemDto>> ListAsync(
+        PaginationDto pagination,
+        string? search,
+        Guid? classId,
+        CancellationToken ct = default);
+
+    Task<StudentResponseDto?> GetAsync(Guid id, CancellationToken ct = default);
+
+    Task<StudentResponseDto> CreateAsync(CreateStudentDto request, CancellationToken ct = default);
+
+    Task<StudentResponseDto> UpdateAsync(Guid id, UpdateStudentDto request, CancellationToken ct = default);
+
+    Task<StudentResponseDto> TransferAsync(Guid id, TransferStudentDto request, CancellationToken ct = default);
+
+    Task DeleteAsync(Guid id, CancellationToken ct = default);
+}

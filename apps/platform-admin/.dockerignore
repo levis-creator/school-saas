@@ -1,0 +1,31 @@
+# Keep the build context lean so each `docker build` ships fewer bytes
+# to the daemon. Stale node_modules / .output from a host-side `pnpm build`
+# would otherwise mask issues with the deps stage.
+node_modules
+.output
+.nuxt
+.data
+dist
+
+# IDE / OS noise
+.DS_Store
+.idea
+.vscode
+*.swp
+
+# Local-only files that must not bake into the image
+.env
+.env.*
+!.env.example
+
+# Test artifacts
+coverage
+*.log
+
+# VCS — git history isn't needed inside the build context
+.git
+.gitignore
+
+# Docker self-referential files
+Dockerfile
+.dockerignore

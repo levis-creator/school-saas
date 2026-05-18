@@ -1,0 +1,172 @@
+name: soma
+
+# Single compose file for the whole Soma stack.
+# Run from the repo root:
+#
+#   docker compose up -d                    # infra only (postgres, redis, seq, mailpit)
+#   docker compose --profile app up -d      # everything: infra + migrations + api + platform-admin
+#
+# Production: the same file with a docker-compose.prod.yml override layered on top.
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: soma-postgres
+    environment:
+      POSTGRES_DB: soma
+      POSTGRES_USER: soma_admin
+      POSTGRES_PASSWORD: soma_admin_pw
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./apps/backend/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U soma_admin -d soma"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: soma-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  seq:
+    image: datalust/seq:latest
+    container_name: soma-seq
+    environment:
+      ACCEPT_EULA: "Y"
+      SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
+    ports:
+      - "5341:80"
+    volumes:
+      - seq_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost/api 2>/dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: soma-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  # ---- App stack (opt-in via the `app` profile) -------------------------
+  # Default `docker compose up -d` brings up infra only. Use:
+  #   docker compose --profile app up -d
+  # to additionally apply migrations, build images, and start the apps.
+
+  migrations:
+    profiles: ["app"]
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    container_name: soma-migrations
+    working_dir: /src
+    volumes:
+      # Source is bind-mounted so the same checkout the developer edits is
+      # what gets migrated — no image rebuild needed when a migration lands.
+      - ./apps/backend:/src
+      # Reuse the host's NuGet cache so a flaky network during compose-up
+      # doesn't re-pull ~1 GB of packages. The container writes into the
+      # named volumes for any packages the host doesn't have yet.
+      - ${HOME}/.nuget/packages:/root/.nuget/packages
+      - dotnet_nuget:/root/.nuget/packages-extra
+      - dotnet_tools:/root/.dotnet
+    environment:
+      PATH: "/root/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      NUGET_PACKAGES: "/root/.nuget/packages"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # One-shot: install dotnet-ef if missing, then apply migrations against
+    # the admin connection string and exit. Idempotent — re-running is cheap.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        if ! command -v dotnet-ef >/dev/null 2>&1; then
+          dotnet tool install --global dotnet-ef --version 10.0.*
+        fi
+        # `dotnet ef` reads project metadata via MSBuild and needs a restored
+        # graph. `--source` falls back to nuget.org but the host cache covers
+        # the common case so a flaky network during compose-up doesn't block us.
+        dotnet restore src/Soma.Api/Soma.Api.csproj
+        dotnet ef database update \
+          --project src/Soma.Infrastructure \
+          --startup-project src/Soma.Api \
+          --context SomaDbContext \
+          --connection "Host=postgres;Port=5432;Database=soma;Username=soma_admin;Password=soma_admin_pw"
+
+  api:
+    profiles: ["app"]
+    build:
+      context: ./apps/backend
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: soma-api
+    environment:
+      # In-compose hostnames override the appsettings.Development defaults that
+      # assume localhost. Development is set so the seeder runs idempotently and
+      # Swagger is exposed at /swagger.
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Soma: "Host=postgres;Port=5432;Database=soma;Username=soma_app;Password=soma_app_pw"
+      ConnectionStrings__SomaPlatform: "Host=postgres;Port=5432;Database=soma;Username=soma_platform;Password=soma_platform_pw"
+      ConnectionStrings__SomaMigrations: "Host=postgres;Port=5432;Database=soma;Username=soma_admin;Password=soma_admin_pw"
+      Redis__ConnectionString: "redis:6379"
+      Serilog__WriteTo__1__Args__serverUrl: "http://seq:80"
+      Tenancy__BaseDomain: "lvh.me"
+    ports:
+      - "5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+
+  platform-admin:
+    profiles: ["app"]
+    build:
+      context: ./apps/platform-admin
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: soma-platform-admin
+    environment:
+      # Server-side fetches (Nuxt SSR + the /api/auth/login proxy) reach the
+      # backend over the compose network — no host port hop needed.
+      NUXT_API_BASE: "http://api:5000"
+      # Client-side fetches (the browser) must use a host-reachable URL.
+      # `localhost:5000` is the port-mapped backend; matches how dev users
+      # already hit it from `pnpm dev`.
+      NUXT_PUBLIC_API_BASE: "http://localhost:5000"
+      # Dev-only impersonation secret — overridden in production via the
+      # compose override / shell environment. Inlined here so a fresh
+      # `docker compose --profile app up` works on first run.
+      NUXT_IMPERSONATION_TICKET_SECRET: "dev-compose-impersonation-secret-change-me"
+      NUXT_SCHOOL_URL_TEMPLATE: "http://{subdomain}.lvh.me:3000"
+    ports:
+      # Host 3002 → container 3000 (Nitro default). Matches the dev-mode
+      # convention so the CORS allowlist + cookies keep working unchanged.
+      - "3002:3000"
+    depends_on:
+      api:
+        condition: service_started
+
+volumes:
+  postgres_data:
+  seq_data:
+  # Cached across `migrations` runs so `dotnet tool install` and NuGet restore
+  # don't repeat work on every compose up.
+  dotnet_nuget:
+  dotnet_tools:

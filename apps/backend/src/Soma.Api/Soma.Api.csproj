@@ -1,0 +1,40 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>c0739304-8e32-408b-926f-9dccc770f88c</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation.AspNetCore" Version="11.3.1" />
+    <PackageReference Include="Hangfire.AspNetCore" Version="1.8.23" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.7" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.7" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.7">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
+    <PackageReference Include="Serilog.Sinks.Seq" Version="9.0.0" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.1.7" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Soma.Common\Soma.Common.csproj" />
+    <ProjectReference Include="..\Soma.Infrastructure\Soma.Infrastructure.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Identity\Soma.Modules.Identity.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Audit\Soma.Modules.Audit.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Students\Soma.Modules.Students.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Fees\Soma.Modules.Fees.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Academics\Soma.Modules.Academics.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Attendance\Soma.Modules.Attendance.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Timetable\Soma.Modules.Timetable.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Communications\Soma.Modules.Communications.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Billing\Soma.Modules.Billing.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Platform\Soma.Modules.Platform.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Analytics\Soma.Modules.Analytics.csproj" />
+  </ItemGroup>
+
+</Project>

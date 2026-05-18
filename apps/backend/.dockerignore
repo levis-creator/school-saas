@@ -1,0 +1,41 @@
+# Build artifacts — restoring + publishing inside the image regenerates these.
+**/bin/
+**/obj/
+
+# IDE state
+**/.vs/
+**/.vscode/
+**/.idea/
+**/*.user
+**/*.suo
+
+# VCS + CI metadata not needed by the build
+.git/
+.gitignore
+.gitattributes
+.github/
+
+# Tests aren't shipped in the runtime image — skip to keep build context small.
+tests/
+
+# Local-dev artefacts
+**/*.db
+**/*.db-journal
+**/secrets.json
+.env
+.env.*
+
+# JS tooling that might land here transiently
+node_modules/
+
+# Docker bits don't go into the build context.
+Dockerfile
+.dockerignore
+docker-compose*.yml
+
+# Docs / scripts not needed at runtime
+docs/
+scripts/
+openapi/
+README.md
+LAUNCH.md

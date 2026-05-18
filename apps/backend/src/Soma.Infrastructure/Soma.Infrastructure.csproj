@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Soma.Common\Soma.Common.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Identity\Soma.Modules.Identity.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Audit\Soma.Modules.Audit.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Students\Soma.Modules.Students.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Fees\Soma.Modules.Fees.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Academics\Soma.Modules.Academics.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Attendance\Soma.Modules.Attendance.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Timetable\Soma.Modules.Timetable.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Communications\Soma.Modules.Communications.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Billing\Soma.Modules.Billing.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Platform\Soma.Modules.Platform.csproj" />
+    <ProjectReference Include="..\Soma.Modules.Analytics\Soma.Modules.Analytics.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="EFCore.NamingConventions" Version="10.0.1" />
+    <PackageReference Include="Hangfire.AspNetCore" Version="1.8.23" />
+    <PackageReference Include="Hangfire.PostgreSql" Version="1.21.1" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.7" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.7" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.7">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.1" />
+    <PackageReference Include="QuestPDF" Version="2026.5.0" />
+    <PackageReference Include="StackExchange.Redis" Version="2.12.14" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.18.0" />
+  </ItemGroup>
+
+</Project>

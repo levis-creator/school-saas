@@ -1,0 +1,136 @@
+name: backend-ci
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'apps/backend/**'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    paths:
+      - 'apps/backend/**'
+      - '.github/workflows/backend-ci.yml'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: apps/backend
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore Soma.sln
+
+      - name: Build (Release, no warnings)
+        run: dotnet build Soma.sln --configuration Release --no-restore -warnaserror
+
+      - name: Test (integration suite uses Testcontainers)
+        run: dotnet test Soma.sln --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: apps/backend/**/TestResults/*.trx
+          retention-days: 14
+
+  migrations-script:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: build-test
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install dotnet-ef
+        run: dotnet tool install --global dotnet-ef --version 10.0.x
+
+      - name: Generate idempotent migration script
+        # Idempotent script is safe to re-apply in production — required by §7
+        # of prompt.md: "Never auto-apply migrations on app startup."
+        run: |
+          dotnet ef migrations script \
+            --project src/Soma.Infrastructure \
+            --startup-project src/Soma.Api \
+            --context SomaDbContext \
+            --idempotent \
+            --output migration.sql
+
+      - name: Upload migration script
+        uses: actions/upload-artifact@v4
+        with:
+          name: migration-script
+          path: apps/backend/migration.sql
+          retention-days: 30
+
+  openapi-drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: build-test
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: soma
+          POSTGRES_USER: soma_admin
+          POSTGRES_PASSWORD: soma_admin_pw
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U soma_admin -d soma"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: dotnet build Soma.sln --configuration Release
+
+      - name: Boot API and snapshot OpenAPI
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          ConnectionStrings__Soma: Host=localhost;Port=5432;Database=soma;Username=soma_admin;Password=soma_admin_pw
+          ConnectionStrings__SomaPlatform: Host=localhost;Port=5432;Database=soma;Username=soma_admin;Password=soma_admin_pw
+          ConnectionStrings__SomaMigrations: Host=localhost;Port=5432;Database=soma;Username=soma_admin;Password=soma_admin_pw
+        run: |
+          dotnet run --project src/Soma.Api --no-build --no-launch-profile --urls http://localhost:5500 &
+          APP_PID=$!
+          for i in {1..60}; do
+            if curl -sfo /dev/null http://localhost:5500/openapi/v1.json; then
+              break
+            fi
+            sleep 1
+          done
+          curl -sf http://localhost:5500/openapi/v1.json -o /tmp/openapi.json
+          python3 -m json.tool /tmp/openapi.json > /tmp/openapi-pretty.json
+          mv /tmp/openapi-pretty.json /tmp/openapi.json
+          kill $APP_PID || true
+          diff -u openapi/v1.json /tmp/openapi.json || (echo "::error::OpenAPI snapshot is stale. Run apps/backend/scripts/snapshot-openapi.sh and commit openapi/v1.json." && exit 1)
