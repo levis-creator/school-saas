@@ -363,6 +363,8 @@ public sealed class SystemSeeder
             await _db.SaveChangesAsync(ct);
         }
 
+        await ReconcileDevPasswordAsync(owner, _options.DevSchoolOwnerPassword, ct);
+
         var ownerRole = await _db.Roles.FirstAsync(r => r.SchoolId == null && r.Slug == "school_owner", ct);
         var hasMembership = await _db.SchoolMemberships
             .IgnoreQueryFilters()
@@ -466,6 +468,21 @@ public sealed class SystemSeeder
         return klass.Id;
     }
 
+    // Dev-only: bring an existing dev account's password into line with config
+    // so an already-seeded DB picks up a changed password without a wipe. Only
+    // writes when the stored hash doesn't already match, so it doesn't churn
+    // the row (and its UpdatedAt) on every startup.
+    private async Task ReconcileDevPasswordAsync(User user, string password, CancellationToken ct)
+    {
+        if (_userHasher.VerifyHashedPassword(user, user.PasswordHash, password) != PasswordVerificationResult.Failed)
+        {
+            return;
+        }
+        user.PasswordHash = _userHasher.HashPassword(user, password);
+        await _db.SaveChangesAsync(ct);
+        _logger.LogInformation("Reconciled dev password for {Email}", user.Email);
+    }
+
     private async Task EnsureSchoolUserAsync(
         School school, string email, string firstName, string lastName, string roleSlug, CancellationToken ct)
     {
@@ -487,6 +504,8 @@ public sealed class SystemSeeder
             _db.Users.Add(user);
             await _db.SaveChangesAsync(ct);
         }
+
+        await ReconcileDevPasswordAsync(user, _options.DevSchoolOwnerPassword, ct);
 
         var role = await _db.Roles.FirstAsync(r => r.SchoolId == null && r.Slug == roleSlug, ct);
         var hasMembership = await _db.SchoolMemberships
