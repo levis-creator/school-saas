@@ -14,13 +14,21 @@ public sealed class SystemSeederOptions
     // appsettings.Development.json explicitly sets this to true.
     public bool SeedDevTenant { get; init; } = false;
 
+    // Demo sample data (classes, students, plus teacher/student logins) on top
+    // of the dev tenant. Separate from SeedDevTenant so the integration-test
+    // fixtures — which construct options with only SeedDevTenant = true — get
+    // the minimal school+owner tenant and are never perturbed by demo rows.
+    // Only the dev appsettings turns this on.
+    public bool SeedDevSampleData { get; init; } = false;
+
     // Known dev/placeholder passwords committed to the repo. Prod must reject
     // any of these — operators must supply real credentials via env vars
     // (Seed__PlatformSuperAdminPassword) or a secrets manager.
     private static readonly HashSet<string> KnownWeakPasswords = new(StringComparer.Ordinal)
     {
         "change-me-in-prod",
-        "ChangeMe!2026"
+        "ChangeMe!2026",
+        "Password123!"
     };
 
     private const string DevAdminEmail = "admin@soma.local";

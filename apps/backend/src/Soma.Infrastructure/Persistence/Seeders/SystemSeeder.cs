@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Soma.Common.Features;
 using Soma.Common.Permissions;
 using Soma.Modules.Identity.Entities;
+using Soma.Modules.Students.Entities;
 
 namespace Soma.Infrastructure.Persistence.Seeders;
 
@@ -379,6 +380,131 @@ public sealed class SystemSeeder
             });
             await _db.SaveChangesAsync(ct);
             _logger.LogInformation("Seeded school_owner membership for {Email}", _options.DevSchoolOwnerEmail);
+        }
+
+        if (_options.SeedDevSampleData)
+        {
+            await SeedDevSampleDataAsync(school, ct);
+        }
+    }
+
+    // Demo classes, students, and a couple of non-owner logins so the tenant
+    // dashboard (Students module) isn't empty in dev. All login-able accounts
+    // share the dev owner password. Every step is idempotent — the seeder runs
+    // on each startup.
+    private async Task SeedDevSampleDataAsync(School school, CancellationToken ct)
+    {
+        await EnsureSchoolUserAsync(school, "teacher@kilimani.local", "Demo", "Teacher", "class_teacher", ct);
+        await EnsureSchoolUserAsync(school, "student@kilimani.local", "Demo", "Student", "student", ct);
+
+        // Seed the roster once. If any student already exists for the school,
+        // assume the demo data is present and leave it (and any operator edits)
+        // alone.
+        if (await _db.Students.IgnoreQueryFilters().AnyAsync(s => s.SchoolId == school.Id, ct))
+        {
+            return;
+        }
+
+        var grade4 = await EnsureClassAsync(school, "Grade 4 Simba", "Grade 4", "2026", ct);
+        var grade5 = await EnsureClassAsync(school, "Grade 5 Chui", "Grade 5", "2026", ct);
+
+        var now = DateTimeOffset.UtcNow;
+        static DateOnly Dob(int age) => DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-age));
+
+        _db.Students.AddRange(
+            NewStudent(school, "ADM-001", "Asha", "Mwangi", Gender.Female, StudentStatus.Active, grade4, Dob(10), now),
+            NewStudent(school, "ADM-002", "Brian", "Otieno", Gender.Male, StudentStatus.Active, grade4, Dob(10), now),
+            NewStudent(school, "ADM-003", "Carol", "Wanjiru", Gender.Female, StudentStatus.Active, grade4, Dob(9), now),
+            NewStudent(school, "ADM-004", "David", "Kemboi", Gender.Male, StudentStatus.Active, grade5, Dob(11), now),
+            NewStudent(school, "ADM-005", "Esther", "Achieng", Gender.Female, StudentStatus.Suspended, grade5, Dob(11), now),
+            NewStudent(school, "ADM-006", "Faith", "Njeri", Gender.Female, StudentStatus.Active, null, Dob(12), now));
+        await _db.SaveChangesAsync(ct);
+        _logger.LogInformation("Seeded demo classes + students for {Subdomain}", _options.DevSchoolSubdomain);
+    }
+
+    private static Student NewStudent(
+        School school, string admission, string first, string last,
+        Gender gender, StudentStatus status, Guid? classId, DateOnly dob, DateTimeOffset now) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        SchoolId = school.Id,
+        AdmissionNumber = admission,
+        FirstName = first,
+        LastName = last,
+        DateOfBirth = dob,
+        Gender = gender,
+        Status = status,
+        CurrentClassId = classId,
+        CreatedAt = now,
+    };
+
+    // Class has no DbSet on PlatformDbContext, but its configuration is applied
+    // (ApplyConfigurationsFromAssembly(typeof(Student).Assembly)), so Set<Class>
+    // resolves against the same table the tenant context uses.
+    private async Task<Guid> EnsureClassAsync(
+        School school, string name, string level, string academicYear, CancellationToken ct)
+    {
+        var existing = await _db.Set<Class>()
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(c => c.SchoolId == school.Id && c.Name == name, ct);
+        if (existing is not null)
+        {
+            return existing.Id;
+        }
+
+        var klass = new Class
+        {
+            Id = Guid.CreateVersion7(),
+            SchoolId = school.Id,
+            Name = name,
+            Level = level,
+            AcademicYear = academicYear,
+            CreatedAt = DateTimeOffset.UtcNow,
+        };
+        _db.Set<Class>().Add(klass);
+        await _db.SaveChangesAsync(ct);
+        return klass.Id;
+    }
+
+    private async Task EnsureSchoolUserAsync(
+        School school, string email, string firstName, string lastName, string roleSlug, CancellationToken ct)
+    {
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
+        if (user is null)
+        {
+            user = new User
+            {
+                Id = Guid.CreateVersion7(),
+                Email = email,
+                FirstName = firstName,
+                LastName = lastName,
+                Status = UserStatus.Active,
+                EmailVerifiedAt = DateTimeOffset.UtcNow,
+                CreatedAt = DateTimeOffset.UtcNow,
+                PasswordHash = "placeholder",
+            };
+            user.PasswordHash = _userHasher.HashPassword(user, _options.DevSchoolOwnerPassword);
+            _db.Users.Add(user);
+            await _db.SaveChangesAsync(ct);
+        }
+
+        var role = await _db.Roles.FirstAsync(r => r.SchoolId == null && r.Slug == roleSlug, ct);
+        var hasMembership = await _db.SchoolMemberships
+            .IgnoreQueryFilters()
+            .AnyAsync(m => m.SchoolId == school.Id && m.UserId == user.Id, ct);
+        if (!hasMembership)
+        {
+            _db.SchoolMemberships.Add(new SchoolMembership
+            {
+                Id = Guid.CreateVersion7(),
+                SchoolId = school.Id,
+                UserId = user.Id,
+                RoleId = role.Id,
+                Status = SchoolMembershipStatus.Active,
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
+            await _db.SaveChangesAsync(ct);
+            _logger.LogInformation("Seeded {Role} membership for {Email}", roleSlug, email);
         }
     }
 }
