@@ -22,11 +22,11 @@ Small finishes for what's already in-flight. Ship this before starting a new mod
 Backend controllers exist for every module below; the gap is the tenant UI. Build read-paths first, write-paths second. Each is its own PR.
 
 - [ ] **Students module UI** ([Soma.Modules.Students/Controllers/StudentsController.cs](apps/backend/src/Soma.Modules.Students/Controllers/StudentsController.cs))
-  - List + search + filter by class
-  - Detail page (profile, guardians, status)
-  - Create + edit (basic fields only; photo upload deferred)
-  - Transfer + status changes
-  - Photo upload (depends on `IStorageService` being wired in dev — verify)
+  - [x] List + search + filter by class (read-path PR; added `GET /students/classes` to power the filter)
+  - [x] Detail page (profile + status). Guardians deferred — `StudentResponseDto` has no guardians field yet.
+  - [ ] Create + edit (basic fields only; photo upload deferred)
+  - [ ] Transfer + status changes
+  - [ ] Photo upload (depends on `IStorageService` being wired in dev — verify)
 - [ ] **Attendance module UI** ([Soma.Modules.Attendance/](apps/backend/src/Soma.Modules.Attendance/))
   - Daily register per class (the screen teachers will live in)
   - Calendar/month view

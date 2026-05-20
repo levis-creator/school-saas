@@ -7,9 +7,10 @@ const open = ref(false)
 // non-owner roles don't see entries that would 403 on click.
 const isOwner = useHasRole('school_owner')
 
-// Side-nav is intentionally tiny right now — Home + Settings (owner only).
-// Future modules (Students, Attendance, Fees, etc.) will append entries here,
-// gated by the caller's permissions via useCan().
+// Module nav entries are gated on the feature + read permission so a role that
+// would 403/402 on click never sees the link. Each new module appends here.
+const canStudents = useAccess({ can: 'students.read', feature: 'feature:students' })
+
 const primaryLinks = computed<NavigationMenuItem[]>(() => [{
   label: 'Home',
   icon: 'i-lucide-house',
@@ -17,7 +18,16 @@ const primaryLinks = computed<NavigationMenuItem[]>(() => [{
   onSelect: () => {
     open.value = false
   }
-}, ...(isOwner.value
+}, ...(canStudents.value.allowed
+  ? [{
+      label: 'Students',
+      icon: 'i-lucide-users',
+      to: '/students',
+      onSelect: () => {
+        open.value = false
+      }
+    }]
+  : []), ...(isOwner.value
   ? [{
       label: 'Settings',
       icon: 'i-lucide-settings',
