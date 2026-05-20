@@ -4,5 +4,5 @@ import type { ResendInviteResponse } from '~/features/platform-schools/domain/ty
 export type ResendInviteUseCase = (id: string) => Promise<ResendInviteResponse>
 
 export function createResendInviteUseCase(gateway: SchoolsGateway): ResendInviteUseCase {
-  return (id) => gateway.resendInvite(id)
+  return id => gateway.resendInvite(id)
 }

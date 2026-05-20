@@ -6,5 +6,5 @@ export type GetSchoolSubscriptionUseCase = (schoolId: string) => Promise<SchoolS
 export function createGetSchoolSubscriptionUseCase(
   gateway: SubscriptionsGateway
 ): GetSchoolSubscriptionUseCase {
-  return (schoolId) => gateway.getForSchool(schoolId)
+  return schoolId => gateway.getForSchool(schoolId)
 }

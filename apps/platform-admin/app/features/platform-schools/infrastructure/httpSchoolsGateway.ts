@@ -33,7 +33,7 @@ export function createHttpSchoolsGateway(api: ApiClient): SchoolsGateway {
         // Backend uses a single ConflictException for subdomain-taken and
         // email-taken — disambiguate from the message so the wizard can route
         // the error back to the offending step.
-        const status = (err as { status?: number; statusCode?: number }).status
+        const status = (err as { status?: number, statusCode?: number }).status
           ?? (err as { statusCode?: number }).statusCode
         if (status === 409) {
           const data = (err as { data?: { detail?: string } }).data

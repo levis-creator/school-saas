@@ -4,5 +4,5 @@ import type { SubdomainAvailability } from '~/features/platform-schools/domain/t
 export type CheckSubdomainUseCase = (subdomain: string) => Promise<SubdomainAvailability>
 
 export function createCheckSubdomainUseCase(gateway: SchoolsGateway): CheckSubdomainUseCase {
-  return (subdomain) => gateway.checkSubdomain(subdomain.trim().toLowerCase())
+  return subdomain => gateway.checkSubdomain(subdomain.trim().toLowerCase())
 }

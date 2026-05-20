@@ -42,8 +42,12 @@ const canCancel = computed(() =>
     <template #header>
       <div class="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h2 class="text-base font-semibold">{{ subscription.tierName }}</h2>
-          <p class="text-sm text-muted font-mono">{{ subscription.tierSlug }}</p>
+          <h2 class="text-base font-semibold">
+            {{ subscription.tierName }}
+          </h2>
+          <p class="text-sm text-muted font-mono">
+            {{ subscription.tierSlug }}
+          </p>
         </div>
         <SubscriptionStatusBadge :status="subscription.status" />
       </div>
@@ -51,15 +55,25 @@ const canCancel = computed(() =>
 
     <dl class="grid grid-cols-2 gap-4 text-sm">
       <div>
-        <dt class="text-muted text-xs uppercase">Price</dt>
-        <dd class="text-highlighted font-medium">{{ priceLabel }} / month</dd>
+        <dt class="text-muted text-xs uppercase">
+          Price
+        </dt>
+        <dd class="text-highlighted font-medium">
+          {{ priceLabel }} / month
+        </dd>
       </div>
       <div>
-        <dt class="text-muted text-xs uppercase">Period ends</dt>
-        <dd class="text-highlighted">{{ periodEndLabel }}</dd>
+        <dt class="text-muted text-xs uppercase">
+          Period ends
+        </dt>
+        <dd class="text-highlighted">
+          {{ periodEndLabel }}
+        </dd>
       </div>
       <div>
-        <dt class="text-muted text-xs uppercase">Open invoices</dt>
+        <dt class="text-muted text-xs uppercase">
+          Open invoices
+        </dt>
         <dd>
           <NuxtLink
             :to="`/invoices?schoolId=${subscription.schoolId}`"

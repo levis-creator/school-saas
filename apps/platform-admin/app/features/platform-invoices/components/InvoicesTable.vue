@@ -54,12 +54,24 @@ function canVoid(i: PlatformInvoice) {
     <table v-else class="w-full text-sm">
       <thead class="text-xs uppercase text-muted bg-elevated/40">
         <tr>
-          <th class="text-start font-medium px-4 py-2">School</th>
-          <th class="text-start font-medium px-4 py-2">Tier</th>
-          <th class="text-end font-medium px-4 py-2">Amount</th>
-          <th class="text-start font-medium px-4 py-2">Period</th>
-          <th class="text-start font-medium px-4 py-2">Due</th>
-          <th class="text-start font-medium px-4 py-2">Status</th>
+          <th class="text-start font-medium px-4 py-2">
+            School
+          </th>
+          <th class="text-start font-medium px-4 py-2">
+            Tier
+          </th>
+          <th class="text-end font-medium px-4 py-2">
+            Amount
+          </th>
+          <th class="text-start font-medium px-4 py-2">
+            Period
+          </th>
+          <th class="text-start font-medium px-4 py-2">
+            Due
+          </th>
+          <th class="text-start font-medium px-4 py-2">
+            Status
+          </th>
           <th v-if="canManage" class="px-4 py-2 w-px" />
         </tr>
       </thead>

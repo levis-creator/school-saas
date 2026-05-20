@@ -112,10 +112,20 @@ async function onSubmit(event: FormSubmitEvent<Form>) {
         />
 
         <div class="flex justify-end gap-2 pt-1">
-          <UButton color="neutral" variant="ghost" :disabled="submitting" @click="open = false">
+          <UButton
+            color="neutral"
+            variant="ghost"
+            :disabled="submitting"
+            @click="open = false"
+          >
             Cancel
           </UButton>
-          <UButton type="submit" color="primary" :loading="submitting" label="Mark paid" />
+          <UButton
+            type="submit"
+            color="primary"
+            :loading="submitting"
+            label="Mark paid"
+          />
         </div>
       </UForm>
     </template>

@@ -35,7 +35,9 @@ async function copyInviteUrl() {
       <div class="flex items-center gap-3">
         <UIcon name="i-lucide-party-popper" class="text-success size-6" />
         <div>
-          <h2 class="text-base font-semibold">School created</h2>
+          <h2 class="text-base font-semibold">
+            School created
+          </h2>
           <p class="text-sm text-muted">
             {{ response.ownerEmail }} has been emailed an invite. They become the school owner on first sign-in.
           </p>

@@ -24,7 +24,9 @@ const params = computed<ListSubscriptionsParams>(() => ({
 }))
 
 const page = ref(1)
-watch([statusFilter, schoolFilter], () => { page.value = 1 })
+watch([statusFilter, schoolFilter], () => {
+  page.value = 1
+})
 
 const {
   data,
@@ -62,7 +64,9 @@ const target = ref<PlatformSubscription | null>(null)
 // keep the dialog `on-confirm` bindings well-typed when `target` is null.
 const noop = () => Promise.resolve()
 
-function openCreate() { createOpen.value = true }
+function openCreate() {
+  createOpen.value = true
+}
 
 function openChangeTier(sub: PlatformSubscription) {
   target.value = sub

@@ -42,7 +42,9 @@ function color(status: number): Color {
   <UCard :ui="{ root: 'ring-default', body: 'p-0 sm:p-0' }">
     <template #header>
       <div class="flex items-center justify-between gap-3">
-        <h3 class="text-sm font-semibold">Recent invoices</h3>
+        <h3 class="text-sm font-semibold">
+          Recent invoices
+        </h3>
         <UButton
           :to="`/invoices?schoolId=${schoolId}`"
           size="xs"
@@ -66,10 +68,18 @@ function color(status: number): Color {
     <table v-else class="w-full text-sm">
       <thead class="text-xs uppercase text-muted bg-elevated/40">
         <tr>
-          <th class="text-start font-medium px-4 py-2">Period</th>
-          <th class="text-end font-medium px-4 py-2">Amount</th>
-          <th class="text-start font-medium px-4 py-2">Due</th>
-          <th class="text-start font-medium px-4 py-2">Status</th>
+          <th class="text-start font-medium px-4 py-2">
+            Period
+          </th>
+          <th class="text-end font-medium px-4 py-2">
+            Amount
+          </th>
+          <th class="text-start font-medium px-4 py-2">
+            Due
+          </th>
+          <th class="text-start font-medium px-4 py-2">
+            Status
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -84,7 +94,9 @@ function color(status: number): Color {
           <td class="px-4 py-2 text-end text-highlighted font-medium">
             {{ money(invoice.amountKes) }}
           </td>
-          <td class="px-4 py-2 text-muted">{{ dateLabel(invoice.dueDate) }}</td>
+          <td class="px-4 py-2 text-muted">
+            {{ dateLabel(invoice.dueDate) }}
+          </td>
           <td class="px-4 py-2">
             <UBadge :color="color(invoice.status)" variant="subtle" size="sm">
               {{ invoiceStatusLabel(invoice.status as InvoiceStatus) }}

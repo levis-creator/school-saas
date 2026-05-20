@@ -71,8 +71,14 @@ watch(() => form.subdomain, (value) => {
   checkSubdomain(value)
 })
 
-const canAdvance = computed(() => {
+// Clear a stale submit error when the operator changes step or edits any
+// field. Done in a watcher (not inside the canAdvance computed) so the
+// computed stays side-effect free.
+watch([stepIndex, form], () => {
   errorMessage.value = null
+})
+
+const canAdvance = computed(() => {
   switch (currentStepKey.value) {
     case 'identity':
       return Boolean(form.subdomain.trim() && form.schoolName.trim() && availability.value?.available)
@@ -128,7 +134,7 @@ async function submit() {
       stepIndex.value = err.field === 'subdomain' ? 0 : 3
       return
     }
-    const status = (err as { status?: number; statusCode?: number }).status
+    const status = (err as { status?: number, statusCode?: number }).status
       ?? (err as { statusCode?: number }).statusCode
     if (status === 403) {
       errorMessage.value = 'You don\'t have permission to create schools.'
@@ -172,9 +178,19 @@ function stepForField(field: string): number {
     <section class="flex flex-col gap-4">
       <!-- Step 1: Identity -->
       <template v-if="currentStepKey === 'identity'">
-        <UFormField label="Subdomain" name="subdomain" required hint="Lowercase letters, digits, and hyphens. Schools live at https://[subdomain].soma.co.ke.">
+        <UFormField
+          label="Subdomain"
+          name="subdomain"
+          required
+          hint="Lowercase letters, digits, and hyphens. Schools live at https://[subdomain].soma.co.ke."
+        >
           <div class="flex items-center gap-2">
-            <UInput v-model="form.subdomain" placeholder="acme-academy" class="flex-1" autocomplete="off" />
+            <UInput
+              v-model="form.subdomain"
+              placeholder="acme-academy"
+              class="flex-1"
+              autocomplete="off"
+            />
             <SubdomainAvailabilityBadge :availability="availability" :checking="checking" />
           </div>
         </UFormField>

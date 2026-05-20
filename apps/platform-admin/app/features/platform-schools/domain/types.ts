@@ -40,8 +40,8 @@ export const SubdomainAvailabilityReason = {
   Taken: 3
 } as const
 
-export type SubdomainAvailabilityReason =
-  typeof SubdomainAvailabilityReason[keyof typeof SubdomainAvailabilityReason]
+export type SubdomainAvailabilityReason
+  = typeof SubdomainAvailabilityReason[keyof typeof SubdomainAvailabilityReason]
 
 export interface SubdomainAvailability {
   subdomain: string

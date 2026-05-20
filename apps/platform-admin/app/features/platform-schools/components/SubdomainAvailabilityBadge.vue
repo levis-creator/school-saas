@@ -32,7 +32,12 @@ const display = computed(() => {
 </script>
 
 <template>
-  <UBadge v-if="display" :color="display.color" variant="soft" :icon="display.icon">
+  <UBadge
+    v-if="display"
+    :color="display.color"
+    variant="soft"
+    :icon="display.icon"
+  >
     {{ display.label }}
   </UBadge>
 </template>
