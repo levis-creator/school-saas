@@ -73,6 +73,10 @@ public class SomaDbContext : DbContext
     // the feature handler to support instant kill propagation.
     public DbSet<FeatureOverride> FeatureOverrides => Set<FeatureOverride>();
 
+    // Per-school feature disables (sparse). Mirrored on PlatformDbContext —
+    // listed here so migrations include the table.
+    public DbSet<SchoolFeatureOverride> SchoolFeatureOverrides => Set<SchoolFeatureOverride>();
+
     // Surfaces the current resolved school ID — Guid.Empty when no tenant is in scope
     // (fail-closed: no row will match the tenant filter, so cross-tenant requests get nothing).
     public Guid CurrentSchoolId => _currentSchool is { IsResolved: true } ? _currentSchool.Id : Guid.Empty;

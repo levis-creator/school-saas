@@ -41,6 +41,10 @@ public class PlatformDbContext : DbContext
     // SomaFeatureRegistry.All, kept in sync at startup by FeatureOverrideCatalogSync.
     public DbSet<FeatureOverride> FeatureOverrides => Set<FeatureOverride>();
 
+    // Per-school feature disables. Sparse — only schools with an active override
+    // have a row. Loaded by the feature-override provider into the snapshot.
+    public DbSet<SchoolFeatureOverride> SchoolFeatureOverrides => Set<SchoolFeatureOverride>();
+
     // Modules whose tables platform operations need to read/write across tenants.
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<Student> Students => Set<Student>();

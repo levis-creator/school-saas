@@ -103,6 +103,7 @@ public static class AuthServiceCollectionExtensions
         services.AddScoped<Soma.Modules.Platform.Services.IImpersonationService, Soma.Infrastructure.Platform.ImpersonationService>();
         services.AddScoped<Soma.Modules.Platform.Services.ISystemAnnouncementsService, Soma.Infrastructure.Platform.SystemAnnouncementsService>();
         services.AddScoped<Soma.Modules.Platform.Services.IPlatformFeatureOverridesService, Soma.Infrastructure.Platform.PlatformFeatureOverridesService>();
+        services.AddScoped<Soma.Modules.Platform.Services.IPlatformSchoolFeatureOverridesService, Soma.Infrastructure.Platform.PlatformSchoolFeatureOverridesService>();
         services.AddScoped<Soma.Modules.Platform.Services.IPlatformSubscriptionsService, Soma.Infrastructure.Platform.PlatformSubscriptionsService>();
         services.AddScoped<Soma.Modules.Platform.Services.IPlatformTiersService, Soma.Infrastructure.Platform.PlatformTiersService>();
         services.AddScoped<Soma.Modules.Platform.Services.IPlatformInvoiceService, Soma.Infrastructure.Platform.PlatformInvoicesService>();

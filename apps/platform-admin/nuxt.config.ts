@@ -10,6 +10,7 @@ export default defineNuxtConfig({
     dirs: [
       { path: '~/components', pathPrefix: false },
       { path: '~/core/ui', pathPrefix: false },
+      { path: '~/core/auth', pathPrefix: false },
       { path: '~/features', pattern: '**/components/**', pathPrefix: false }
     ]
   },

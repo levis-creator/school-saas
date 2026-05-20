@@ -21,6 +21,7 @@ const canWrite = useCan('platform.schools.write')
 const canReadSubscriptions = useCan('platform.subscriptions.read')
 const canManageSubscriptions = useCan('platform.subscriptions.write')
 const canReadInvoices = useCan('platform.invoices.read')
+const canReadFeatures = useCan('platform.features.read')
 
 const {
   data: subscriptionBundle,
@@ -106,11 +107,21 @@ const noopCancel = (_reason: string) => Promise.resolve()
               @suspend="showSuspend = true"
               @reactivate="showReactivate = true"
             />
-            <ImpersonateButton
-              :school-id="school.id"
-              :school-name="school.name"
-              :subdomain="school.subdomain"
-            />
+            <div class="flex items-center gap-2">
+              <UButton
+                v-if="canReadFeatures"
+                :to="`/schools/${school.id}/features`"
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-toggle-left"
+                label="Features"
+              />
+              <ImpersonateButton
+                :school-id="school.id"
+                :school-name="school.name"
+                :subdomain="school.subdomain"
+              />
+            </div>
           </div>
 
           <UTabs
@@ -151,6 +162,7 @@ const noopCancel = (_reason: string) => Promise.resolve()
                     @cancel="showCancelSub = true"
                   />
                   <SchoolRecentInvoicesTable
+                    v-if="canReadInvoices"
                     :invoices="subscriptionBundle.recentInvoices"
                     :school-id="school.id"
                   />

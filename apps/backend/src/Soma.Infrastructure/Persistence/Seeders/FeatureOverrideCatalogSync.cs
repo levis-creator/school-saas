@@ -40,46 +40,58 @@ public sealed class FeatureOverrideCatalogSync
 
     public async Task SyncAsync(CancellationToken ct = default)
     {
-        await using var tx = await _db.Database.BeginTransactionAsync(ct);
-        await _db.Database.ExecuteSqlRawAsync(
-            "SELECT pg_advisory_xact_lock({0})", new object[] { AdvisoryLockKey }, ct);
+        // NpgsqlRetryingExecutionStrategy refuses queries inside a user-managed
+        // transaction unless the whole unit is wrapped in the strategy's
+        // ExecuteAsync. If we retry, we re-acquire the advisory lock and
+        // re-read existing rows from scratch — that's intentional, the lock
+        // serialises concurrent startups and the read is idempotent.
+        var strategy = _db.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async (token) =>
+        {
+            await using var tx = await _db.Database.BeginTransactionAsync(token);
+            await _db.Database.ExecuteSqlRawAsync(
+                "SELECT pg_advisory_xact_lock({0})", new object[] { AdvisoryLockKey }, token);
 
-        var existing = await _db.FeatureOverrides
-            .Select(r => r.FeatureCode)
-            .ToListAsync(ct);
-        var existingSet = new HashSet<string>(existing, StringComparer.Ordinal);
+            var existing = await _db.FeatureOverrides
+                .Select(r => r.FeatureCode)
+                .ToListAsync(token);
+            var existingSet = new HashSet<string>(existing, StringComparer.Ordinal);
 
-        var toAdd = SomaFeatureRegistry.All
-            .Where(code => !existingSet.Contains(code))
-            .Select(code => new FeatureOverride
+            var toAdd = SomaFeatureRegistry.All
+                .Where(code => !existingSet.Contains(code))
+                .Select(code => new FeatureOverride
+                {
+                    Id = Guid.CreateVersion7(),
+                    FeatureCode = code,
+                    State = FeatureOverrideState.Default,
+                    MaintenanceMessage = null,
+                    CreatedAt = _clock.UtcNow,
+                    CreatedBy = null,
+                })
+                .ToList();
+
+            if (toAdd.Count > 0)
             {
-                Id = Guid.CreateVersion7(),
-                FeatureCode = code,
-                State = FeatureOverrideState.Default,
-                MaintenanceMessage = null,
-                CreatedAt = _clock.UtcNow,
-                CreatedBy = null,
-            })
-            .ToList();
+                _db.FeatureOverrides.AddRange(toAdd);
+                await _db.SaveChangesAsync(token);
+                _logger.LogInformation(
+                    "feature_override_catalog_synced: inserted {Count} new feature rows",
+                    toAdd.Count);
+            }
 
-        if (toAdd.Count > 0)
-        {
-            _db.FeatureOverrides.AddRange(toAdd);
-            await _db.SaveChangesAsync(ct);
-            _logger.LogInformation(
-                "feature_override_catalog_synced: inserted {Count} new feature rows",
-                toAdd.Count);
-        }
+            var registry = new HashSet<string>(SomaFeatureRegistry.All, StringComparer.Ordinal);
+            foreach (var orphan in existingSet.Where(code => !registry.Contains(code)))
+            {
+                _logger.LogWarning(
+                    "feature_override_orphan: '{FeatureCode}' exists in feature_overrides but not in SomaFeatures registry",
+                    orphan);
+            }
 
-        var registry = new HashSet<string>(SomaFeatureRegistry.All, StringComparer.Ordinal);
-        foreach (var orphan in existingSet.Where(code => !registry.Contains(code)))
-        {
-            _logger.LogWarning(
-                "feature_override_orphan: '{FeatureCode}' exists in feature_overrides but not in SomaFeatures registry",
-                orphan);
-        }
+            await tx.CommitAsync(token);
+        }, ct);
 
-        await tx.CommitAsync(ct);
+        // Republish happens outside the retried unit — it touches the in-memory
+        // cache, not the DB, and we only want one publish per successful sync.
         await _provider.RebuildAndPublishAsync(ct);
     }
 }

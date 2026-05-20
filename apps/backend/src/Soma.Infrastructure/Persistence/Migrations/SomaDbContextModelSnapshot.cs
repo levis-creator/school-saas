@@ -1893,6 +1893,66 @@ namespace Soma.Infrastructure.Persistence.Migrations
                     b.ToTable("feature_overrides", (string)null);
                 });
 
+            modelBuilder.Entity("Soma.Modules.Platform.Entities.SchoolFeatureOverride", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("FeatureCode")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("feature_code");
+
+                    b.Property<string>("MaintenanceMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("maintenance_message");
+
+                    b.Property<Guid>("SchoolId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("school_id");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("state");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("Xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_school_feature_overrides");
+
+                    b.HasIndex("SchoolId", "FeatureCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_school_feature_overrides_school_id_feature_code");
+
+                    b.ToTable("school_feature_overrides", (string)null);
+                });
+
             modelBuilder.Entity("Soma.Modules.Platform.Entities.SystemAnnouncement", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2586,6 +2646,16 @@ namespace Soma.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_permission_overrides_users_user_id");
+                });
+
+            modelBuilder.Entity("Soma.Modules.Platform.Entities.SchoolFeatureOverride", b =>
+                {
+                    b.HasOne("Soma.Modules.Identity.Entities.School", null)
+                        .WithMany()
+                        .HasForeignKey("SchoolId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_school_feature_overrides_schools_school_id");
                 });
 
             modelBuilder.Entity("Soma.Modules.Students.Entities.Student", b =>

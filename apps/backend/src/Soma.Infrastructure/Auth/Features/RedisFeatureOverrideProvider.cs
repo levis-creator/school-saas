@@ -170,24 +170,65 @@ public sealed class RedisFeatureOverrideProvider : IFeatureOverrideProvider, IAs
             }
         }
 
-        return new FeatureOverrideSnapshot(forcedOff, forcedOn);
+        // Per-school disables: only ForceDisabled rows ever exist (Default is
+        // encoded as row absence by the admin write-side). Group by SchoolId so
+        // the request-time lookup is O(1) per school.
+        var perSchoolRows = await db.SchoolFeatureOverrides
+            .AsNoTracking()
+            .Where(r => r.State == FeatureOverrideState.ForceDisabled)
+            .Select(r => new { r.SchoolId, r.FeatureCode, r.MaintenanceMessage })
+            .ToListAsync(ct);
+
+        var forcedOffPerSchool = new Dictionary<Guid, IReadOnlyDictionary<string, string?>>();
+        foreach (var group in perSchoolRows.GroupBy(r => r.SchoolId))
+        {
+            var map = new Dictionary<string, string?>(StringComparer.Ordinal);
+            foreach (var r in group)
+            {
+                map[r.FeatureCode] = r.MaintenanceMessage;
+            }
+            forcedOffPerSchool[group.Key] = map;
+        }
+
+        return new FeatureOverrideSnapshot(forcedOff, forcedOn, forcedOffPerSchool);
     }
 
     private static string Serialize(FeatureOverrideSnapshot snapshot)
     {
+        var perSchool = snapshot.ForcedOffPerSchool.ToDictionary(
+            kv => kv.Key.ToString(),
+            kv => kv.Value.ToDictionary(x => x.Key, x => x.Value));
         var dto = new SerializedSnapshot(
             snapshot.ForcedOff.ToDictionary(kv => kv.Key, kv => kv.Value),
-            snapshot.ForcedOn.ToArray());
+            snapshot.ForcedOn.ToArray(),
+            perSchool);
         return JsonSerializer.Serialize(dto);
     }
 
     private static FeatureOverrideSnapshot Deserialize(string json)
     {
         var dto = JsonSerializer.Deserialize<SerializedSnapshot>(json)
-            ?? new SerializedSnapshot(new Dictionary<string, string?>(), Array.Empty<string>());
+            ?? new SerializedSnapshot(
+                new Dictionary<string, string?>(),
+                Array.Empty<string>(),
+                new Dictionary<string, Dictionary<string, string?>>());
+
+        var perSchool = new Dictionary<Guid, IReadOnlyDictionary<string, string?>>();
+        if (dto.ForcedOffPerSchool is not null)
+        {
+            foreach (var (rawId, map) in dto.ForcedOffPerSchool)
+            {
+                if (Guid.TryParse(rawId, out var schoolId))
+                {
+                    perSchool[schoolId] = map;
+                }
+            }
+        }
+
         return new FeatureOverrideSnapshot(
             dto.ForcedOff,
-            new HashSet<string>(dto.ForcedOn, StringComparer.Ordinal));
+            new HashSet<string>(dto.ForcedOn, StringComparer.Ordinal),
+            perSchool);
     }
 
     public async ValueTask DisposeAsync()
@@ -199,7 +240,12 @@ public sealed class RedisFeatureOverrideProvider : IFeatureOverrideProvider, IAs
         _refreshLock.Dispose();
     }
 
+    // School IDs are serialised as strings (their Guid form) because
+    // System.Text.Json does not accept Guid keys in dictionary values.
+    // ForcedOffPerSchool is nullable in the deserialised payload so that
+    // Redis blobs written by a previous version of this code still parse.
     private sealed record SerializedSnapshot(
         Dictionary<string, string?> ForcedOff,
-        string[] ForcedOn);
+        string[] ForcedOn,
+        Dictionary<string, Dictionary<string, string?>>? ForcedOffPerSchool);
 }

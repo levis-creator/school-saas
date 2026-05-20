@@ -26,16 +26,18 @@ public sealed class PermissionResolver : IPermissionResolver
 
         var tierFeatures = await LoadTierFeaturesAsync(schoolId, ct);
         var overrideSnapshot = await _overrides.GetSnapshotAsync(ct);
-        var features = ApplyOverrides(tierFeatures, overrideSnapshot);
+        var features = ApplyOverrides(tierFeatures, overrideSnapshot, schoolId);
 
         return new ResolvedPermissions(permSet.OrderBy(s => s).ToArray(), features, membership.Scope);
     }
 
-    // (tier ∪ ForcedOn) − ForcedOff. ForcedOff wins over both — see §Precedence
-    // in the plan. Returned as a stable, ordered list for deterministic JWT claims.
+    // (tier ∪ ForcedOn) − ForcedOff − per-school ForcedOff.
+    // ForcedOff (global or per-school) wins over tier and ForcedOn. Returned
+    // as a stable, ordered list for deterministic JWT claims.
     private static IReadOnlyList<string> ApplyOverrides(
         IReadOnlyList<string> tierFeatures,
-        FeatureOverrideSnapshot snapshot)
+        FeatureOverrideSnapshot snapshot,
+        Guid schoolId)
     {
         var set = new HashSet<string>(tierFeatures, StringComparer.Ordinal);
         foreach (var forcedOn in snapshot.ForcedOn)
@@ -45,6 +47,13 @@ public sealed class PermissionResolver : IPermissionResolver
         foreach (var forcedOff in snapshot.ForcedOff.Keys)
         {
             set.Remove(forcedOff);
+        }
+        if (snapshot.ForcedOffPerSchool.TryGetValue(schoolId, out var perSchool))
+        {
+            foreach (var code in perSchool.Keys)
+            {
+                set.Remove(code);
+            }
         }
         return set.OrderBy(s => s, StringComparer.Ordinal).ToArray();
     }
