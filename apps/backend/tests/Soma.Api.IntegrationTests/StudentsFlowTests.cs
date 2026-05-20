@@ -157,6 +157,25 @@ public sealed class StudentsFlowTests
     }
 
     [Fact]
+    public async Task ListClasses_returns_seeded_classes_for_the_tenant()
+    {
+        using var client = await OwnerClient();
+        var classA = await SeedClassAsync("List Grade 5 A");
+        var classB = await SeedClassAsync("List Grade 5 B");
+
+        var resp = await client.GetAsync("/students/classes");
+        resp.EnsureSuccessStatusCode();
+        var classes = await resp.Content.ReadFromJsonAsync<List<ClassListItemDto>>();
+
+        Assert.NotNull(classes);
+        Assert.Contains(classes!, c => c.Id == classA);
+        Assert.Contains(classes!, c => c.Id == classB);
+
+        await CleanupClassAsync(classA);
+        await CleanupClassAsync(classB);
+    }
+
+    [Fact]
     public async Task Cross_tenant_student_lookup_returns_404()
     {
         // Mint a JWT bound to a synthetic school that does not exist; the

@@ -11,6 +11,8 @@ public interface IStudentService
         Guid? classId,
         CancellationToken ct = default);
 
+    Task<IReadOnlyList<ClassListItemDto>> ListClassesAsync(CancellationToken ct = default);
+
     Task<StudentResponseDto?> GetAsync(Guid id, CancellationToken ct = default);
 
     Task<StudentResponseDto> CreateAsync(CreateStudentDto request, CancellationToken ct = default);

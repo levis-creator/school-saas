@@ -73,6 +73,15 @@ public sealed class StudentService : IStudentService
         return new PaginatedResponse<StudentListItemDto>(items, page, size, total);
     }
 
+    public async Task<IReadOnlyList<ClassListItemDto>> ListClassesAsync(CancellationToken ct = default)
+    {
+        EnsureTenant();
+        return await _db.Classes
+            .OrderBy(c => c.Level).ThenBy(c => c.Name)
+            .Select(c => new ClassListItemDto(c.Id, c.Name, c.Level, c.AcademicYear))
+            .ToListAsync(ct);
+    }
+
     public async Task<StudentResponseDto?> GetAsync(Guid id, CancellationToken ct = default)
     {
         EnsureTenant();

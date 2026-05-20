@@ -31,6 +31,13 @@ public sealed class StudentsController : ControllerBase
         CancellationToken ct) =>
         _service.ListAsync(pagination, search, classId, ct);
 
+    // Read-only class list for filters/pickers. Route is unambiguous against
+    // Get below because that one is constrained to a Guid.
+    [HttpGet("classes")]
+    [Authorize(Policy = "Permission:" + StudentsPermissions.Read)]
+    public Task<IReadOnlyList<ClassListItemDto>> ListClasses(CancellationToken ct) =>
+        _service.ListClassesAsync(ct);
+
     [HttpGet("{id:guid}")]
     [Authorize(Policy = "Permission:" + StudentsPermissions.Read)]
     public async Task<ActionResult<StudentResponseDto>> Get(Guid id, CancellationToken ct)
