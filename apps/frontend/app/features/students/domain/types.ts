@@ -146,3 +146,16 @@ export interface ListStudentsParams {
 export function fullName(s: { firstName: string, lastName: string, middleName?: string | null }): string {
   return [s.firstName, s.middleName, s.lastName].filter(Boolean).join(' ')
 }
+
+// Student photos are served through the authed proxy, not a public URL: the API
+// returns photoUrl as a relative path ("students/{id}/photo?v=..") which we
+// prefix with the proxy base so an <img>/<UAvatar> can load it (the session
+// cookie rides along same-origin and the proxy attaches the bearer). The `v`
+// query busts the browser cache when the photo changes.
+export function studentPhotoSrc(photoUrl: string | null): string | undefined {
+  return photoUrl ? `/api/proxy/${photoUrl}` : undefined
+}
+
+// Client-side photo constraints, mirrored on the backend (5 MB; JPEG/PNG/WebP).
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024
+export const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const

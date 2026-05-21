@@ -202,6 +202,73 @@ public sealed class StudentsFlowTests
         Assert.Equal(HttpStatusCode.Forbidden, resp.StatusCode);
     }
 
+    [Fact]
+    public async Task Photo_upload_then_get_then_delete_round_trip()
+    {
+        using var client = await OwnerClient();
+        var admission = UniqueAdmission();
+
+        var createResp = await client.PostAsJsonAsync("/students",
+            new CreateStudentDto(admission, "Photo", "Test", null,
+                DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-10)), Gender.Female, null));
+        createResp.EnsureSuccessStatusCode();
+        var created = (await createResp.Content.ReadFromJsonAsync<StudentResponseDto>())!;
+        Assert.Null(created.PhotoUrl);
+
+        // 1×1 transparent PNG.
+        var png = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
+        using var form = new MultipartFormDataContent();
+        var fileContent = new ByteArrayContent(png);
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        form.Add(fileContent, "file", "photo.png");
+
+        var uploadResp = await client.PostAsync($"/students/{created.Id}/photo", form);
+        uploadResp.EnsureSuccessStatusCode();
+        var afterUpload = (await uploadResp.Content.ReadFromJsonAsync<StudentResponseDto>())!;
+        Assert.NotNull(afterUpload.PhotoUrl);
+        Assert.Contains($"students/{created.Id}/photo", afterUpload.PhotoUrl);
+
+        var getResp = await client.GetAsync($"/students/{created.Id}/photo");
+        getResp.EnsureSuccessStatusCode();
+        Assert.Equal("image/png", getResp.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(png, await getResp.Content.ReadAsByteArrayAsync());
+
+        var deleteResp = await client.DeleteAsync($"/students/{created.Id}/photo");
+        deleteResp.EnsureSuccessStatusCode();
+        var afterDelete = (await deleteResp.Content.ReadFromJsonAsync<StudentResponseDto>())!;
+        Assert.Null(afterDelete.PhotoUrl);
+
+        var getAfterDelete = await client.GetAsync($"/students/{created.Id}/photo");
+        Assert.Equal(HttpStatusCode.NotFound, getAfterDelete.StatusCode);
+
+        await CleanupStudentAsync(created.Id);
+    }
+
+    [Fact]
+    public async Task Photo_upload_rejects_unsupported_type()
+    {
+        using var client = await OwnerClient();
+        var admission = UniqueAdmission();
+
+        var createResp = await client.PostAsJsonAsync("/students",
+            new CreateStudentDto(admission, "Bad", "Photo", null,
+                DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-10)), Gender.Male, null));
+        createResp.EnsureSuccessStatusCode();
+        var created = (await createResp.Content.ReadFromJsonAsync<StudentResponseDto>())!;
+
+        using var form = new MultipartFormDataContent();
+        var fileContent = new ByteArrayContent([1, 2, 3]);
+        fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        form.Add(fileContent, "file", "doc.pdf");
+
+        var resp = await client.PostAsync($"/students/{created.Id}/photo", form);
+        Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
+
+        await CleanupStudentAsync(created.Id);
+    }
+
     private static string UniqueAdmission() => $"ADM{Guid.NewGuid():N}".Substring(0, 12).ToUpperInvariant();
 
     private async Task<HttpClient> OwnerClient()

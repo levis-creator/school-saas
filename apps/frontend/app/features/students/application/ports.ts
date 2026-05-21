@@ -22,4 +22,8 @@ export interface StudentsGateway {
   updateStudent(id: string, input: UpdateStudentInput): Promise<Student>
   // POST /students/{id}/transfer — move to a different class.
   transferStudent(id: string, input: TransferStudentInput): Promise<Student>
+  // POST /students/{id}/photo (multipart) — set/replace the photo.
+  uploadPhoto(id: string, file: File): Promise<Student>
+  // DELETE /students/{id}/photo — remove the photo.
+  removePhoto(id: string): Promise<Student>
 }

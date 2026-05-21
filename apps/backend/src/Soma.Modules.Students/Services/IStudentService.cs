@@ -22,4 +22,15 @@ public interface IStudentService
     Task<StudentResponseDto> TransferAsync(Guid id, TransferStudentDto request, CancellationToken ct = default);
 
     Task DeleteAsync(Guid id, CancellationToken ct = default);
+
+    // Stores (replacing any existing) the student's photo and returns the
+    // updated record. contentType must be one of the supported image types.
+    Task<StudentResponseDto> SetPhotoAsync(Guid id, Stream content, string contentType, CancellationToken ct = default);
+
+    // Removes the student's photo (no-op if there isn't one) and returns the
+    // updated record.
+    Task<StudentResponseDto> RemovePhotoAsync(Guid id, CancellationToken ct = default);
+
+    // Opens the student's photo for streaming, or null if there's no photo.
+    Task<StudentPhotoFile?> GetPhotoAsync(Guid id, CancellationToken ct = default);
 }

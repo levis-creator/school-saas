@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { describeAccessDenial } from '~/core/auth/useAccess'
-import { fullName, genderLabel } from '~/features/students/domain/types'
+import { fullName, genderLabel, studentPhotoSrc } from '~/features/students/domain/types'
 
 const access = useAccess({ can: 'students.read', feature: 'feature:students' })
 
@@ -111,7 +111,7 @@ const notFound = computed(() => {
         <UCard :ui="{ root: 'ring-default' }">
           <div class="flex items-center gap-4">
             <UAvatar
-              :src="student.photoUrl ?? undefined"
+              :src="studentPhotoSrc(student.photoUrl)"
               :alt="fullName(student)"
               size="xl"
               icon="i-lucide-user"

@@ -26,7 +26,7 @@ Backend controllers exist for every module below; the gap is the tenant UI. Buil
   - [x] Detail page (profile + status). Guardians deferred — `StudentResponseDto` has no guardians field yet.
   - [x] Create + edit (basic fields only; photo upload deferred). Exposed `Xmin` on `StudentResponseDto` so the client can drive optimistic-concurrency writes — also unblocks Transfer below.
   - [x] Transfer + status changes
-  - [ ] Photo upload (depends on `IStorageService` being wired in dev — verify)
+  - [x] Photo upload. Verified storage wiring: `IStorageService`/`LocalStorageService` is registered, but `/files` is not served and the public-URL path is write-only — so photos are served through the authed API (`GET students/{id}/photo`) via the proxy instead, storing the storage key (not a URL) on the entity. Added `IStorageService.OpenReadAsync`.
 - [ ] **Attendance module UI** ([Soma.Modules.Attendance/](apps/backend/src/Soma.Modules.Attendance/))
   - Daily register per class (the screen teachers will live in)
   - Calendar/month view

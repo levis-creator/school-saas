@@ -39,6 +39,16 @@ export function createHttpStudentsGateway(api: ApiClient): StudentsGateway {
     },
     async transferStudent(id: string, input: TransferStudentInput) {
       return await api<Student>(`/students/${id}/transfer`, { method: 'POST', body: input })
+    },
+    async uploadPhoto(id: string, file: File) {
+      // FormData lets the browser set the multipart content-type + boundary;
+      // the proxy forwards the raw body and that header through to the backend.
+      const form = new FormData()
+      form.append('file', file)
+      return await api<Student>(`/students/${id}/photo`, { method: 'POST', body: form })
+    },
+    async removePhoto(id: string) {
+      return await api<Student>(`/students/${id}/photo`, { method: 'DELETE' })
     }
   }
 }

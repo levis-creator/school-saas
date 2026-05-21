@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Soma.Common.Auth;
 using Soma.Common.Dtos;
+using Soma.Common.Exceptions;
 using Soma.Common.Features;
 using Soma.Modules.Students.Dtos;
 using Soma.Modules.Students.Permissions;
@@ -79,4 +81,38 @@ public sealed class StudentsController : ControllerBase
         await _service.DeleteAsync(id, ct);
         return NoContent();
     }
+
+    // Photos are served through this authed endpoint (not a public URL) so they
+    // respect the same tenant + permission checks as the rest of the module.
+    private const long MaxPhotoBytes = 5 * 1024 * 1024;
+
+    [HttpGet("{id:guid}/photo")]
+    [Authorize(Policy = "Permission:" + StudentsPermissions.Read)]
+    public async Task<IActionResult> GetPhoto(Guid id, CancellationToken ct)
+    {
+        var photo = await _service.GetPhotoAsync(id, ct);
+        return photo is null ? NotFound() : File(photo.Content, photo.ContentType);
+    }
+
+    [HttpPost("{id:guid}/photo")]
+    [Authorize(Policy = "Permission:" + StudentsPermissions.Write)]
+    public async Task<ActionResult<StudentResponseDto>> SetPhoto(Guid id, IFormFile file, CancellationToken ct)
+    {
+        if (file is null || file.Length == 0)
+        {
+            throw new DomainException("empty_photo", "No photo file was uploaded.");
+        }
+        if (file.Length > MaxPhotoBytes)
+        {
+            throw new DomainException("photo_too_large", "Photo must be 5 MB or smaller.");
+        }
+
+        await using var stream = file.OpenReadStream();
+        return Ok(await _service.SetPhotoAsync(id, stream, file.ContentType, ct));
+    }
+
+    [HttpDelete("{id:guid}/photo")]
+    [Authorize(Policy = "Permission:" + StudentsPermissions.Write)]
+    public async Task<ActionResult<StudentResponseDto>> RemovePhoto(Guid id, CancellationToken ct) =>
+        Ok(await _service.RemovePhotoAsync(id, ct));
 }

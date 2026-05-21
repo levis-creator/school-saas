@@ -6,6 +6,7 @@ using Soma.Infrastructure.Persistence;
 using Soma.Modules.Audit.Entities;
 using Soma.Modules.Audit.Services;
 using Soma.Modules.Identity.Services;
+using Soma.Infrastructure.Storage;
 using Soma.Modules.Students.Dtos;
 using Soma.Modules.Students.Entities;
 using Soma.Modules.Students.Services;
@@ -14,17 +15,27 @@ namespace Soma.Infrastructure.Students;
 
 public sealed class StudentService : IStudentService
 {
+    // Supported photo MIME types → file extension used for the storage key.
+    private static readonly Dictionary<string, string> PhotoExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["image/jpeg"] = ".jpg",
+        ["image/png"] = ".png",
+        ["image/webp"] = ".webp",
+    };
+
     private readonly SomaDbContext _db;
     private readonly ICurrentSchool _currentSchool;
     private readonly IAuditService _audit;
     private readonly ITierCapacityService _capacity;
+    private readonly IStorageService _storage;
 
-    public StudentService(SomaDbContext db, ICurrentSchool currentSchool, IAuditService audit, ITierCapacityService capacity)
+    public StudentService(SomaDbContext db, ICurrentSchool currentSchool, IAuditService audit, ITierCapacityService capacity, IStorageService storage)
     {
         _db = db;
         _currentSchool = currentSchool;
         _audit = audit;
         _capacity = capacity;
+        _storage = storage;
     }
 
     public async Task<PaginatedResponse<StudentListItemDto>> ListAsync(
@@ -220,6 +231,82 @@ public sealed class StudentService : IStudentService
         _db.Students.Remove(student); // soft-delete via interceptor
         await _db.SaveChangesAsync(ct);
     }
+
+    public async Task<StudentResponseDto> SetPhotoAsync(Guid id, Stream content, string contentType, CancellationToken ct = default)
+    {
+        EnsureTenant();
+        if (!PhotoExtensions.TryGetValue(contentType, out var ext))
+        {
+            throw new DomainException("unsupported_photo_type", "Photo must be a JPEG, PNG, or WebP image.");
+        }
+
+        var student = await _db.Students.FirstOrDefaultAsync(s => s.Id == id, ct)
+            ?? throw new NotFoundException("student_not_found", "Student not found.");
+
+        var previousKey = student.PhotoUrl;
+        // Key is per-upload (new GUID) so a replaced photo never collides with a
+        // cached copy of the old one; PhotoUrl stores the key, not a URL.
+        var key = $"student-photos/{student.SchoolId}/{student.Id}/{Guid.CreateVersion7()}{ext}";
+        await _storage.UploadAsync(new StorageUpload(key, content, contentType), ct);
+
+        student.PhotoUrl = key;
+        await _db.SaveChangesAsync(ct);
+
+        // Best-effort cleanup of the previous file after the new key is durably
+        // saved — a leak is preferable to a dangling reference.
+        if (!string.IsNullOrEmpty(previousKey))
+        {
+            await _storage.DeleteAsync(previousKey, ct);
+        }
+
+        await _audit.LogAsync(
+            entityType: nameof(Student),
+            entityId: student.Id.ToString(),
+            action: AuditAction.BusinessEvent,
+            code: "student.photo_updated",
+            ct: ct);
+
+        return StudentResponseDto.From(student);
+    }
+
+    public async Task<StudentResponseDto> RemovePhotoAsync(Guid id, CancellationToken ct = default)
+    {
+        EnsureTenant();
+        var student = await _db.Students.FirstOrDefaultAsync(s => s.Id == id, ct)
+            ?? throw new NotFoundException("student_not_found", "Student not found.");
+
+        var key = student.PhotoUrl;
+        if (!string.IsNullOrEmpty(key))
+        {
+            student.PhotoUrl = null;
+            await _db.SaveChangesAsync(ct);
+            await _storage.DeleteAsync(key, ct);
+        }
+
+        return StudentResponseDto.From(student);
+    }
+
+    public async Task<StudentPhotoFile?> GetPhotoAsync(Guid id, CancellationToken ct = default)
+    {
+        EnsureTenant();
+        var student = await _db.Students.FirstOrDefaultAsync(s => s.Id == id, ct)
+            ?? throw new NotFoundException("student_not_found", "Student not found.");
+
+        if (string.IsNullOrEmpty(student.PhotoUrl))
+        {
+            return null;
+        }
+
+        var stream = await _storage.OpenReadAsync(student.PhotoUrl, ct);
+        return stream is null ? null : new StudentPhotoFile(stream, ContentTypeForKey(student.PhotoUrl));
+    }
+
+    private static string ContentTypeForKey(string key) => Path.GetExtension(key).ToLowerInvariant() switch
+    {
+        ".png" => "image/png",
+        ".webp" => "image/webp",
+        _ => "image/jpeg",
+    };
 
     private void EnsureTenant()
     {

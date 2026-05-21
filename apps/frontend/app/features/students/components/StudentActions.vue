@@ -14,6 +14,7 @@ const emit = defineEmits<{ changed: [] }>()
 
 const transferOpen = ref(false)
 const statusOpen = ref(false)
+const photoOpen = ref(false)
 </script>
 
 <template>
@@ -36,6 +37,15 @@ const statusOpen = ref(false)
       variant="outline"
       @click="statusOpen = true"
     />
+    <AccessButton
+      can="students.write"
+      feature="feature:students"
+      icon="i-lucide-image"
+      label="Photo"
+      color="neutral"
+      variant="outline"
+      @click="photoOpen = true"
+    />
 
     <StudentTransferModal
       v-model:open="transferOpen"
@@ -45,6 +55,11 @@ const statusOpen = ref(false)
     />
     <StudentStatusModal
       v-model:open="statusOpen"
+      :student="student"
+      @saved="emit('changed')"
+    />
+    <StudentPhotoModal
+      v-model:open="photoOpen"
       :student="student"
       @saved="emit('changed')"
     />

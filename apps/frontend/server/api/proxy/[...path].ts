@@ -60,6 +60,10 @@ export default defineEventHandler(async (event) => {
         setResponseHeader(event, h, v)
       }
     }
+
+    // _data is a parsed object for JSON, a string for text, or a Blob for
+    // binary (e.g. student photos). h3 serialises all three correctly — it
+    // streams a Blob's bytes with its content-type — so we return it as-is.
     return response._data
   } catch (err: unknown) {
     // Network-level failure (backend down, DNS, etc.) — distinguish from

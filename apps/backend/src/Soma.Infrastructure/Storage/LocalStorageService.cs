@@ -39,6 +39,16 @@ public sealed class LocalStorageService : IStorageService
         return Task.FromResult(true);
     }
 
+    public Task<Stream?> OpenReadAsync(string key, CancellationToken ct = default)
+    {
+        var fullPath = ResolvePath(key);
+        if (!File.Exists(fullPath))
+        {
+            return Task.FromResult<Stream?>(null);
+        }
+        return Task.FromResult<Stream?>(File.OpenRead(fullPath));
+    }
+
     public Task<string> GetPublicUrlAsync(string key, CancellationToken ct = default) =>
         Task.FromResult($"{_options.PublicBaseUrl.TrimEnd('/')}/{key}");
 

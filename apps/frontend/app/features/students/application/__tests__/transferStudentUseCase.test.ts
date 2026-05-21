@@ -26,7 +26,9 @@ function gateway(transferStudent: StudentsGateway['transferStudent']): StudentsG
     listClasses: vi.fn(),
     createStudent: vi.fn(),
     updateStudent: vi.fn(),
-    transferStudent
+    transferStudent,
+    uploadPhoto: vi.fn(),
+    removePhoto: vi.fn()
   }
 }
 
