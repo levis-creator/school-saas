@@ -2156,6 +2156,10 @@ namespace Soma.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("updated_by");
 
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.Property<uint>("Xmin")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -2167,6 +2171,9 @@ namespace Soma.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SchoolId")
                         .HasDatabaseName("ix_guardians_school_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_guardians_user_id");
 
                     b.HasIndex("SchoolId", "Phone")
                         .HasDatabaseName("ix_guardians_school_id_phone");
@@ -2257,6 +2264,10 @@ namespace Soma.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("updated_by");
 
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
                     b.Property<uint>("Xmin")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -2271,6 +2282,9 @@ namespace Soma.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SchoolId")
                         .HasDatabaseName("ix_students_school_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_students_user_id");
 
                     b.HasIndex("SchoolId", "AdmissionNumber")
                         .IsUnique()

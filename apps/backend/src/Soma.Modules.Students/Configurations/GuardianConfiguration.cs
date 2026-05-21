@@ -22,6 +22,10 @@ public sealed class GuardianConfiguration : IEntityTypeConfiguration<Guardian>
         b.Property(x => x.Email).HasMaxLength(320);
         b.Property(x => x.Relationship).HasMaxLength(50);
 
+        // Logical link to the guardian's User account (no DB FK — User lives in
+        // the Identity module). Indexed for the children scope filter.
+        b.HasIndex(x => x.UserId);
+
         b.Property(x => x.Xmin).IsRowVersion();
     }
 }

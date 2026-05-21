@@ -59,13 +59,13 @@ internal static class SystemRoleDefinitions
 
         new("parent", "Parent", "Sees only their children",
         [
-            SomaPermissions.StudentsRead,
+            SomaPermissions.StudentsReadChildren,
             SomaPermissions.FeesRead,
         ]),
 
         new("student", "Student", "Sees only own record",
         [
-            SomaPermissions.StudentsRead,
+            SomaPermissions.StudentsReadOwn,
         ]),
     ];
 

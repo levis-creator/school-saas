@@ -12,6 +12,11 @@ public class Guardian : ITenantScoped, IAuditable, ISoftDeletable
     public string? Email { get; set; }
     public string? Relationship { get; set; }
 
+    // Optional link to the User account for this guardian (for the `parent`
+    // role's children data scope: their students are those they guard).
+    // Logical FK to identity Users; null until an account is linked.
+    public Guid? UserId { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? CreatedBy { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }

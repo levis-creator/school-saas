@@ -15,6 +15,13 @@ public static class SomaPermissions
     public const string StudentsImport = "students.import";
     public const string StudentsExport = "students.export";
 
+    // Scoped student reads — narrow the data, not just the gate. A holder of
+    // students.read.own sees only the student record linked to their own user
+    // account; students.read.children sees only students they're a guardian of;
+    // students.read (unscoped) sees the full roster. See IStudentDataScope.
+    public const string StudentsReadOwn      = "students.read.own";
+    public const string StudentsReadChildren = "students.read.children";
+
     // Fees / M-Pesa
     public const string FeesRead       = "fees.read";
     public const string FeesWrite      = "fees.write";

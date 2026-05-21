@@ -28,14 +28,16 @@ public sealed class StudentService : IStudentService
     private readonly IAuditService _audit;
     private readonly ITierCapacityService _capacity;
     private readonly IStorageService _storage;
+    private readonly IStudentDataScope _scope;
 
-    public StudentService(SomaDbContext db, ICurrentSchool currentSchool, IAuditService audit, ITierCapacityService capacity, IStorageService storage)
+    public StudentService(SomaDbContext db, ICurrentSchool currentSchool, IAuditService audit, ITierCapacityService capacity, IStorageService storage, IStudentDataScope scope)
     {
         _db = db;
         _currentSchool = currentSchool;
         _audit = audit;
         _capacity = capacity;
         _storage = storage;
+        _scope = scope;
     }
 
     public async Task<PaginatedResponse<StudentListItemDto>> ListAsync(
@@ -46,7 +48,9 @@ public sealed class StudentService : IStudentService
     {
         EnsureTenant();
 
-        var query = _db.Students.AsQueryable();
+        // Data scope first: narrows the roster to what this user may see
+        // (full roster, own children, or own record) before any other filter.
+        var query = _scope.Filter(_db.Students);
         if (classId is not null)
         {
             query = query.Where(s => s.CurrentClassId == classId);
@@ -96,7 +100,9 @@ public sealed class StudentService : IStudentService
     public async Task<StudentResponseDto?> GetAsync(Guid id, CancellationToken ct = default)
     {
         EnsureTenant();
-        var student = await _db.Students.FirstOrDefaultAsync(s => s.Id == id, ct);
+        // Scoped lookup: out-of-scope students read as not-found (404) rather
+        // than leaking existence to a parent/student.
+        var student = await _scope.Filter(_db.Students).FirstOrDefaultAsync(s => s.Id == id, ct);
         return student is null ? null : StudentResponseDto.From(student);
     }
 
@@ -289,7 +295,9 @@ public sealed class StudentService : IStudentService
     public async Task<StudentPhotoFile?> GetPhotoAsync(Guid id, CancellationToken ct = default)
     {
         EnsureTenant();
-        var student = await _db.Students.FirstOrDefaultAsync(s => s.Id == id, ct)
+        // Scoped: a parent/student can only fetch a photo for a student in their
+        // scope; anything else reads as not-found.
+        var student = await _scope.Filter(_db.Students).FirstOrDefaultAsync(s => s.Id == id, ct)
             ?? throw new NotFoundException("student_not_found", "Student not found.");
 
         if (string.IsNullOrEmpty(student.PhotoUrl))

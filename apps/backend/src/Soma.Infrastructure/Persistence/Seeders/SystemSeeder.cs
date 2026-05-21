@@ -116,9 +116,17 @@ public sealed class SystemSeeder
                 .Select(pid => new RolePermission { RoleId = role.Id, PermissionId = pid })
                 .ToList();
 
-            if (toAdd.Count > 0)
+            // Reconcile: system-role permissions are authoritative, so drop
+            // links no longer in the definition (e.g. students.read superseded
+            // by students.read.own/.children for the student/parent roles).
+            var toRemove = await _db.RolePermissions
+                .Where(rp => rp.RoleId == role.Id && !desired.Contains(rp.PermissionId))
+                .ToListAsync(ct);
+
+            if (toAdd.Count > 0 || toRemove.Count > 0)
             {
                 _db.RolePermissions.AddRange(toAdd);
+                _db.RolePermissions.RemoveRange(toRemove);
                 await _db.SaveChangesAsync(ct);
             }
         }

@@ -28,6 +28,10 @@ public sealed class StudentConfiguration : IEntityTypeConfiguration<Student>
 
         b.HasIndex(x => x.CurrentClassId);
 
+        // Logical link to the owning User account (no DB FK — User lives in the
+        // Identity module). Indexed for the own-record scope filter.
+        b.HasIndex(x => x.UserId);
+
         // Explicit FK with SetNull on class deletion: the student survives,
         // their class assignment clears. Cascade-deleting students because a
         // class was removed would lose history we want to preserve.

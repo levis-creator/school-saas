@@ -16,6 +16,11 @@ public class Student : ITenantScoped, IAuditable, ISoftDeletable
     public Guid? CurrentClassId { get; set; }
     public string? PhotoUrl { get; set; }
 
+    // Optional link to the User account that *is* this student (for the
+    // `student` role's own-record data scope). Logical FK to identity Users;
+    // null until an account is linked. See IStudentDataScope.
+    public Guid? UserId { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? CreatedBy { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }

@@ -25,7 +25,7 @@ public sealed class StudentsController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Policy = "Permission:" + StudentsPermissions.Read)]
+    [Authorize(Policy = StudentsPolicies.ReadAny)]
     public Task<PaginatedResponse<StudentListItemDto>> List(
         [FromQuery] PaginationDto pagination,
         [FromQuery] string? search,
@@ -36,12 +36,12 @@ public sealed class StudentsController : ControllerBase
     // Read-only class list for filters/pickers. Route is unambiguous against
     // Get below because that one is constrained to a Guid.
     [HttpGet("classes")]
-    [Authorize(Policy = "Permission:" + StudentsPermissions.Read)]
+    [Authorize(Policy = StudentsPolicies.ReadAny)]
     public Task<IReadOnlyList<ClassListItemDto>> ListClasses(CancellationToken ct) =>
         _service.ListClassesAsync(ct);
 
     [HttpGet("{id:guid}")]
-    [Authorize(Policy = "Permission:" + StudentsPermissions.Read)]
+    [Authorize(Policy = StudentsPolicies.ReadAny)]
     public async Task<ActionResult<StudentResponseDto>> Get(Guid id, CancellationToken ct)
     {
         var student = await _service.GetAsync(id, ct);
@@ -87,7 +87,7 @@ public sealed class StudentsController : ControllerBase
     private const long MaxPhotoBytes = 5 * 1024 * 1024;
 
     [HttpGet("{id:guid}/photo")]
-    [Authorize(Policy = "Permission:" + StudentsPermissions.Read)]
+    [Authorize(Policy = StudentsPolicies.ReadAny)]
     public async Task<IActionResult> GetPhoto(Guid id, CancellationToken ct)
     {
         var photo = await _service.GetPhotoAsync(id, ct);

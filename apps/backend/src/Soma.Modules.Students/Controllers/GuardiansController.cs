@@ -22,7 +22,7 @@ public sealed class GuardiansController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Policy = "Permission:" + StudentsPermissions.Read)]
+    [Authorize(Policy = StudentsPolicies.ReadAny)]
     public Task<IReadOnlyList<GuardianResponseDto>> List(Guid studentId, CancellationToken ct) =>
         _service.ListForStudentAsync(studentId, ct);
 
@@ -60,9 +60,11 @@ public sealed class GuardiansController : ControllerBase
     }
 
     // Absolute route — guardian search isn't scoped to a single student (it
-    // powers the "link an existing guardian" picker across the tenant).
+    // powers the "link an existing guardian" picker across the tenant). Gated on
+    // Write, not Read: it's only used in the link flow, and a tenant-wide
+    // guardian list shouldn't be exposed to scoped (parent/student) readers.
     [HttpGet("~/guardians")]
-    [Authorize(Policy = "Permission:" + StudentsPermissions.Read)]
+    [Authorize(Policy = "Permission:" + StudentsPermissions.Write)]
     public Task<IReadOnlyList<GuardianSearchItemDto>> Search([FromQuery] string? search, CancellationToken ct) =>
         _service.SearchAsync(search, ct);
 }

@@ -68,6 +68,7 @@ public static class AuthServiceCollectionExtensions
         services.AddSingleton<IAuthorizationHandler, SubdomainMatchHandler>();
         services.AddSingleton<IAuthorizationHandler, FeatureHandler>();
         services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
+        services.AddSingleton<IAuthorizationHandler, AnyPermissionHandler>();
         services.AddSingleton<IAuthorizationHandler, PlatformPermissionHandler>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, FeatureAuthorizationResultHandler>();
     }
@@ -91,6 +92,7 @@ public static class AuthServiceCollectionExtensions
         services.AddScoped<Soma.Modules.Audit.Services.IPlatformAuditService, Soma.Infrastructure.Audit.PlatformAuditService>();
         services.AddScoped<Soma.Modules.Students.Services.IStudentService, Soma.Infrastructure.Students.StudentService>();
         services.AddScoped<Soma.Modules.Students.Services.IGuardianService, Soma.Infrastructure.Students.GuardianService>();
+        services.AddScoped<Soma.Modules.Students.Services.IStudentDataScope, Soma.Infrastructure.Students.StudentDataScope>();
         services.AddScoped<Soma.Modules.Fees.Services.IFeesService, Soma.Infrastructure.Fees.FeesService>();
         services.AddScoped<Soma.Modules.Fees.Services.IMpesaCallbackHandler, Soma.Infrastructure.Fees.MpesaCallbackHandler>();
         services.AddSingleton<Soma.Modules.Fees.Mpesa.IDarajaClient, Soma.Infrastructure.Fees.FakeDarajaClient>();
@@ -150,6 +152,15 @@ public static class AuthServiceCollectionExtensions
             {
                 opts.AddPolicy($"Permission:{permission}", p => p.AddRequirements(new PermissionRequirement(permission)));
             }
+
+            // Any-of student read scopes — see StudentsPolicies.ReadAny.
+            opts.AddPolicy(Soma.Modules.Students.Permissions.StudentsPolicies.ReadAny, p =>
+                p.AddRequirements(new AnyPermissionRequirement(
+                [
+                    SomaPermissions.StudentsRead,
+                    SomaPermissions.StudentsReadOwn,
+                    SomaPermissions.StudentsReadChildren,
+                ])));
 
             foreach (var permission in PlatformPermissionRegistry.All)
             {

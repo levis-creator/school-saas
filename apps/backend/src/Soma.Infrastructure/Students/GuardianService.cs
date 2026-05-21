@@ -17,12 +17,14 @@ public sealed class GuardianService : IGuardianService
     private readonly SomaDbContext _db;
     private readonly ICurrentSchool _currentSchool;
     private readonly IAuditService _audit;
+    private readonly IStudentDataScope _scope;
 
-    public GuardianService(SomaDbContext db, ICurrentSchool currentSchool, IAuditService audit)
+    public GuardianService(SomaDbContext db, ICurrentSchool currentSchool, IAuditService audit, IStudentDataScope scope)
     {
         _db = db;
         _currentSchool = currentSchool;
         _audit = audit;
+        _scope = scope;
     }
 
     public async Task<IReadOnlyList<GuardianResponseDto>> ListForStudentAsync(Guid studentId, CancellationToken ct = default)
@@ -223,8 +225,11 @@ public sealed class GuardianService : IGuardianService
     private async Task EnsureStudentAsync(Guid studentId, CancellationToken ct)
     {
         EnsureTenant();
-        var exists = await _db.Students.AnyAsync(s => s.Id == studentId, ct);
-        if (!exists)
+        // Scope-aware: write callers (full access) see any existing student;
+        // a parent only their children. Out-of-scope reads as not-found so
+        // guardian sub-resources can't be used to probe other families.
+        var canAccess = await _scope.CanAccessAsync(studentId, ct);
+        if (!canAccess)
         {
             throw new NotFoundException("student_not_found", "Student not found.");
         }
