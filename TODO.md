@@ -108,6 +108,7 @@ After paying customers; not blocking ship.
 
 ## Cross-cutting tech debt to track
 
+- [ ] **Role data-scoping (not just permission gating).** Permission *checks* are enforced on both layers (every endpoint has a `Permission:`/`Feature:` policy via `PermissionHandler`; the frontend gates with `useAccess`). What's missing is narrowing the *data* by role: the `student` role ("sees only own record") and `parent` role ("sees only their children") currently get `students.read` and so receive the **full roster**. Closing this needs entity links that don't exist yet (User↔Student, parent↔children) — design it alongside the Students/Fees write-paths that would create those relationships, then add backend query filters (and matching UI). Until then, only assign `student`/`parent` roles in environments where the full-roster exposure is acceptable.
 - [ ] Extract guard primitives + auth composables to a shared `packages/ui-auth` once the tenant `frontend` actually consumes them (don't do it speculatively — see [memory: KISS-over-DRY for one-consumer abstractions](.))
 - [ ] Marketing site is on default Nuxt UI Pro template content. Replace.
 - [ ] No `app.vue` in `frontend` checked here — actually there is one, but verify it includes `<UApp>` like `platform-admin` does (required for UTooltip/UModal portals).

@@ -9,6 +9,12 @@ useSeoMeta({
   title: 'Upgrade subscription — Soma'
 })
 
+// Billing maps to settings.write on the backend (BillingPermissions), so it's
+// owner-scoped like the settings pages. The upgrade-required modal can route
+// any feature-locked user here, so gate in-page (with a clear "ask your owner"
+// message) rather than redirecting — and the change-tier API would 403 anyway.
+const access = useAccess({ can: 'settings.write' })
+
 // Optional ?feature=feature:bulk_sms query param — set by the modal CTA so
 // the user knows what they were trying to unlock. Used to mark the cheapest
 // tier that includes the requested feature as "Recommended".
@@ -60,54 +66,70 @@ async function confirmSwitch(slug: string) {
 
 <template>
   <div class="max-w-5xl mx-auto p-6 flex flex-col gap-6">
-    <header class="flex flex-col gap-1">
-      <h1 class="text-xl font-semibold text-highlighted">
-        Upgrade your subscription
-      </h1>
-      <p class="text-sm text-muted">
-        <template v-if="wantedFeature">
-          You hit a feature gate on <span class="font-medium">{{ featureLabel(wantedFeature) }}</span>.
-          Switch to a tier that includes it below.
-        </template>
-        <template v-else>
-          Pick the tier that fits your school. Changes apply immediately and are billed pro-rata.
-        </template>
-      </p>
-    </header>
-
     <div
-      v-if="hasError"
-      class="rounded-lg border border-error/30 bg-error/5 p-4 text-sm text-error"
+      v-if="!access.allowed"
+      class="flex flex-col items-center gap-2 py-16 text-center"
     >
-      Couldn't load tier information. Refresh the page or try again later.
+      <UIcon name="i-lucide-lock" class="size-8 text-muted" />
+      <p class="text-sm font-medium text-highlighted">
+        Billing is managed by your school owner
+      </p>
+      <p class="text-sm text-muted max-w-sm">
+        You don't have permission to change the subscription. Ask a school owner
+        or administrator to upgrade the plan.
+      </p>
     </div>
 
-    <div v-if="loading" class="text-sm text-muted">
-      Loading tiers…
-    </div>
+    <template v-else>
+      <header class="flex flex-col gap-1">
+        <h1 class="text-xl font-semibold text-highlighted">
+          Upgrade your subscription
+        </h1>
+        <p class="text-sm text-muted">
+          <template v-if="wantedFeature">
+            You hit a feature gate on <span class="font-medium">{{ featureLabel(wantedFeature) }}</span>.
+            Switch to a tier that includes it below.
+          </template>
+          <template v-else>
+            Pick the tier that fits your school. Changes apply immediately and are billed pro-rata.
+          </template>
+        </p>
+      </header>
 
-    <div v-else-if="tierRows.length > 0" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <TierComparisonCard
-        v-for="tier in tierRows"
-        :key="tier.slug"
-        :tier="tier"
-        :current="subState?.tierSlug === tier.slug"
-        :recommended="recommendedSlug === tier.slug && subState?.tierSlug !== tier.slug"
-        @select="pickTier"
+      <div
+        v-if="hasError"
+        class="rounded-lg border border-error/30 bg-error/5 p-4 text-sm text-error"
+      >
+        Couldn't load tier information. Refresh the page or try again later.
+      </div>
+
+      <div v-if="loading" class="text-sm text-muted">
+        Loading tiers…
+      </div>
+
+      <div v-else-if="tierRows.length > 0" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <TierComparisonCard
+          v-for="tier in tierRows"
+          :key="tier.slug"
+          :tier="tier"
+          :current="subState?.tierSlug === tier.slug"
+          :recommended="recommendedSlug === tier.slug && subState?.tierSlug !== tier.slug"
+          @select="pickTier"
+        />
+      </div>
+
+      <div v-if="justSwitched" class="rounded-lg border border-success/30 bg-success/5 p-4 text-sm">
+        <UIcon name="i-lucide-check-circle" class="text-success inline-block size-4 mr-1" />
+        Your subscription is now on the {{ subState?.tierName }} tier.
+        The new features are available immediately.
+      </div>
+
+      <ConfirmTierChangeDialog
+        v-model:open="confirmOpen"
+        :current="subState"
+        :target="selectedTier"
+        :on-confirm="confirmSwitch"
       />
-    </div>
-
-    <div v-if="justSwitched" class="rounded-lg border border-success/30 bg-success/5 p-4 text-sm">
-      <UIcon name="i-lucide-check-circle" class="text-success inline-block size-4 mr-1" />
-      Your subscription is now on the {{ subState?.tierName }} tier.
-      The new features are available immediately.
-    </div>
-
-    <ConfirmTierChangeDialog
-      v-model:open="confirmOpen"
-      :current="subState"
-      :target="selectedTier"
-      :on-confirm="confirmSwitch"
-    />
+    </template>
   </div>
 </template>
