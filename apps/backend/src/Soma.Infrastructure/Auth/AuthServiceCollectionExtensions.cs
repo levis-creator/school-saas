@@ -90,6 +90,7 @@ public static class AuthServiceCollectionExtensions
         services.AddScoped<Soma.Modules.Audit.Services.IAuditService, Soma.Infrastructure.Audit.AuditService>();
         services.AddScoped<Soma.Modules.Audit.Services.IPlatformAuditService, Soma.Infrastructure.Audit.PlatformAuditService>();
         services.AddScoped<Soma.Modules.Students.Services.IStudentService, Soma.Infrastructure.Students.StudentService>();
+        services.AddScoped<Soma.Modules.Students.Services.IGuardianService, Soma.Infrastructure.Students.GuardianService>();
         services.AddScoped<Soma.Modules.Fees.Services.IFeesService, Soma.Infrastructure.Fees.FeesService>();
         services.AddScoped<Soma.Modules.Fees.Services.IMpesaCallbackHandler, Soma.Infrastructure.Fees.MpesaCallbackHandler>();
         services.AddSingleton<Soma.Modules.Fees.Mpesa.IDarajaClient, Soma.Infrastructure.Fees.FakeDarajaClient>();

@@ -21,12 +21,13 @@ Small finishes for what's already in-flight. Ship this before starting a new mod
 
 Backend controllers exist for every module below; the gap is the tenant UI. Build read-paths first, write-paths second. Each is its own PR.
 
-- [ ] **Students module UI** ([Soma.Modules.Students/Controllers/StudentsController.cs](apps/backend/src/Soma.Modules.Students/Controllers/StudentsController.cs))
+- [x] **Students module UI** ([Soma.Modules.Students/Controllers/StudentsController.cs](apps/backend/src/Soma.Modules.Students/Controllers/StudentsController.cs))
   - [x] List + search + filter by class (read-path PR; added `GET /students/classes` to power the filter)
-  - [x] Detail page (profile + status). Guardians deferred — `StudentResponseDto` has no guardians field yet.
+  - [x] Detail page (profile + status + guardians).
   - [x] Create + edit (basic fields only; photo upload deferred). Exposed `Xmin` on `StudentResponseDto` so the client can drive optimistic-concurrency writes — also unblocks Transfer below.
   - [x] Transfer + status changes
   - [x] Photo upload. Verified storage wiring: `IStorageService`/`LocalStorageService` is registered, but `/files` is not served and the public-URL path is write-only — so photos are served through the authed API (`GET students/{id}/photo`) via the proxy instead, storing the storage key (not a URL) on the entity. Added `IStorageService.OpenReadAsync`.
+  - [x] Guardians (full CRUD). New backend vertical (DTOs/validators/`IGuardianService`/`GuardiansController`): list/create+link/update/unlink/link-existing + tenant search, single-primary-contact enforcement, orphan soft-delete on unlink. Tenant guardians section on the detail page (add/edit/remove/set-primary + link a sibling's parent).
 - [ ] **Attendance module UI** ([Soma.Modules.Attendance/](apps/backend/src/Soma.Modules.Attendance/))
   - Daily register per class (the screen teachers will live in)
   - Calendar/month view

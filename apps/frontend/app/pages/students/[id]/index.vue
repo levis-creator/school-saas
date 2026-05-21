@@ -172,9 +172,7 @@ const notFound = computed(() => {
           </dl>
         </UCard>
 
-        <!-- Guardians are listed in the TODO but the backend StudentResponseDto
-             does not yet expose them; deferred until a guardians field/endpoint
-             exists. -->
+        <StudentGuardians :student-id="student.id" />
       </div>
     </template>
   </UDashboardPanel>
