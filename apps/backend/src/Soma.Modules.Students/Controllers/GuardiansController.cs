@@ -59,6 +59,16 @@ public sealed class GuardiansController : ControllerBase
         return NoContent();
     }
 
+    // Link/unlink the guardian's user account (drives the parent children scope).
+    [HttpPut("{guardianId:guid}/user")]
+    [Authorize(Policy = "Permission:" + StudentsPermissions.Write)]
+    public async Task<ActionResult<GuardianResponseDto>> SetUser(
+        Guid studentId,
+        Guid guardianId,
+        [FromBody] LinkUserDto request,
+        CancellationToken ct) =>
+        Ok(await _service.SetUserAsync(studentId, guardianId, request.UserId, ct));
+
     // Absolute route — guardian search isn't scoped to a single student (it
     // powers the "link an existing guardian" picker across the tenant). Gated on
     // Write, not Read: it's only used in the link flow, and a tenant-wide

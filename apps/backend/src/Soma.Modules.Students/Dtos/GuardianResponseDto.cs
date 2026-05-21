@@ -13,8 +13,11 @@ public sealed record GuardianResponseDto(
     string? Email,
     string? Relationship,
     bool IsPrimaryContact,
-    uint Xmin)
+    uint Xmin,
+    // Linked user account (the guardian's login), or null. Drives the
+    // children data scope and the link UI.
+    Guid? UserId)
 {
     public static GuardianResponseDto From(Guardian g, bool isPrimaryContact) => new(
-        g.Id, g.FirstName, g.LastName, g.Phone, g.Email, g.Relationship, isPrimaryContact, g.Xmin);
+        g.Id, g.FirstName, g.LastName, g.Phone, g.Email, g.Relationship, isPrimaryContact, g.Xmin, g.UserId);
 }

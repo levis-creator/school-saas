@@ -33,4 +33,8 @@ public interface IStudentService
 
     // Opens the student's photo for streaming, or null if there's no photo.
     Task<StudentPhotoFile?> GetPhotoAsync(Guid id, CancellationToken ct = default);
+
+    // Links (userId set) or unlinks (null) the student's own user account. The
+    // user must be a member of the school; one user maps to at most one student.
+    Task<StudentResponseDto> SetUserAsync(Guid id, Guid? userId, CancellationToken ct = default);
 }

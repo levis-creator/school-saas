@@ -40,7 +40,7 @@ public sealed class GuardianService : IGuardianService
             .ThenBy(x => x.g.LastName).ThenBy(x => x.g.FirstName)
             .Select(x => new GuardianResponseDto(
                 x.g.Id, x.g.FirstName, x.g.LastName, x.g.Phone, x.g.Email,
-                x.g.Relationship, x.sg.IsPrimaryContact, x.g.Xmin))
+                x.g.Relationship, x.sg.IsPrimaryContact, x.g.Xmin, x.g.UserId))
             .ToListAsync(ct);
     }
 
@@ -205,6 +205,45 @@ public sealed class GuardianService : IGuardianService
             .Take(SearchLimit)
             .Select(g => new GuardianSearchItemDto(g.Id, g.FirstName, g.LastName, g.Phone, g.Relationship))
             .ToListAsync(ct);
+    }
+
+    public async Task<GuardianResponseDto> SetUserAsync(Guid studentId, Guid guardianId, Guid? userId, CancellationToken ct = default)
+    {
+        await EnsureStudentAsync(studentId, ct);
+        var link = await FindLinkAsync(studentId, guardianId, ct);
+        var guardian = await _db.Guardians.FirstOrDefaultAsync(g => g.Id == guardianId, ct)
+            ?? throw new NotFoundException("guardian_not_found", "Guardian not found.");
+
+        if (userId is { } uid)
+        {
+            await EnsureSchoolMemberAsync(uid, ct);
+            var taken = await _db.Guardians.AnyAsync(g => g.UserId == uid && g.Id != guardianId, ct);
+            if (taken)
+            {
+                throw new ConflictException("That user is already linked to another guardian.");
+            }
+        }
+
+        guardian.UserId = userId;
+        await _db.SaveChangesAsync(ct);
+
+        await _audit.LogAsync(
+            entityType: nameof(Guardian),
+            entityId: guardian.Id.ToString(),
+            action: AuditAction.BusinessEvent,
+            code: userId is null ? "guardian.user_unlinked" : "guardian.user_linked",
+            ct: ct);
+
+        return GuardianResponseDto.From(guardian, link.IsPrimaryContact);
+    }
+
+    private async Task EnsureSchoolMemberAsync(Guid userId, CancellationToken ct)
+    {
+        var isMember = await _db.SchoolMemberships.AnyAsync(m => m.UserId == userId, ct);
+        if (!isMember)
+        {
+            throw new DomainException("user_not_member", "That user is not a member of this school.");
+        }
     }
 
     private async Task ClearOtherPrimariesAsync(Guid studentId, Guid keepGuardianId, CancellationToken ct)

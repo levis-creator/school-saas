@@ -115,4 +115,13 @@ public sealed class StudentsController : ControllerBase
     [Authorize(Policy = "Permission:" + StudentsPermissions.Write)]
     public async Task<ActionResult<StudentResponseDto>> RemovePhoto(Guid id, CancellationToken ct) =>
         Ok(await _service.RemovePhotoAsync(id, ct));
+
+    // Link/unlink the student's own user account (drives the own-record scope).
+    [HttpPut("{id:guid}/user")]
+    [Authorize(Policy = "Permission:" + StudentsPermissions.Write)]
+    public async Task<ActionResult<StudentResponseDto>> SetUser(
+        Guid id,
+        [FromBody] LinkUserDto request,
+        CancellationToken ct) =>
+        Ok(await _service.SetUserAsync(id, request.UserId, ct));
 }

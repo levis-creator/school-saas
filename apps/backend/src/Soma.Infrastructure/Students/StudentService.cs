@@ -316,6 +316,46 @@ public sealed class StudentService : IStudentService
         _ => "image/jpeg",
     };
 
+    public async Task<StudentResponseDto> SetUserAsync(Guid id, Guid? userId, CancellationToken ct = default)
+    {
+        EnsureTenant();
+        var student = await _db.Students.FirstOrDefaultAsync(s => s.Id == id, ct)
+            ?? throw new NotFoundException("student_not_found", "Student not found.");
+
+        if (userId is { } uid)
+        {
+            await EnsureSchoolMemberAsync(uid, ct);
+            var taken = await _db.Students.AnyAsync(s => s.UserId == uid && s.Id != id, ct);
+            if (taken)
+            {
+                throw new ConflictException("That user is already linked to another student.");
+            }
+        }
+
+        student.UserId = userId;
+        await _db.SaveChangesAsync(ct);
+
+        await _audit.LogAsync(
+            entityType: nameof(Student),
+            entityId: student.Id.ToString(),
+            action: AuditAction.BusinessEvent,
+            code: userId is null ? "student.user_unlinked" : "student.user_linked",
+            ct: ct);
+
+        return StudentResponseDto.From(student);
+    }
+
+    private async Task EnsureSchoolMemberAsync(Guid userId, CancellationToken ct)
+    {
+        // SchoolMemberships is tenant-filtered, so this checks membership of the
+        // current school only.
+        var isMember = await _db.SchoolMemberships.AnyAsync(m => m.UserId == userId, ct);
+        if (!isMember)
+        {
+            throw new DomainException("user_not_member", "That user is not a member of this school.");
+        }
+    }
+
     private void EnsureTenant()
     {
         if (!_currentSchool.IsResolved)

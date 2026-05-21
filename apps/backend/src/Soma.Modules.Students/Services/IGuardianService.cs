@@ -23,4 +23,8 @@ public interface IGuardianService
 
     // Searches guardians in the tenant for the link picker.
     Task<IReadOnlyList<GuardianSearchItemDto>> SearchAsync(string? search, CancellationToken ct = default);
+
+    // Links (userId set) or unlinks (null) the guardian's user account. The
+    // user must be a member of the school; one user maps to at most one guardian.
+    Task<GuardianResponseDto> SetUserAsync(Guid studentId, Guid guardianId, Guid? userId, CancellationToken ct = default);
 }
