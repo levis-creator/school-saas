@@ -11,10 +11,14 @@ useSeoMeta({ title: 'Students — Soma' })
 const access = useAccess({ can: 'students.read', feature: 'feature:students' })
 
 const PAGE_SIZE = 25
+// Sentinel for the "no class filter" option. USelect (reka-ui) reserves the
+// empty string to mean "cleared", so a SelectItem with value="" throws — use a
+// non-empty token and map it back to null for the query.
+const ALL_CLASSES = 'all'
 const page = ref(1)
 const searchInput = ref('')
 const search = refDebounced(searchInput, 300)
-const classId = ref('')
+const classId = ref(ALL_CLASSES)
 
 // Reset to the first page whenever a filter changes, so the user isn't left on
 // an out-of-range page after narrowing the result set.
@@ -26,7 +30,7 @@ const params = computed<ListStudentsParams>(() => ({
   page: page.value,
   pageSize: PAGE_SIZE,
   search: search.value,
-  classId: classId.value || null
+  classId: classId.value === ALL_CLASSES ? null : classId.value
 }))
 
 const { data, pending, error, refresh } = useStudentsList(params)
@@ -36,7 +40,7 @@ const rows = computed(() => data.value?.items ?? [])
 const total = computed(() => data.value?.totalItems ?? 0)
 
 const classOptions = computed(() => [
-  { label: 'All classes', value: '' },
+  { label: 'All classes', value: ALL_CLASSES },
   ...(classes.value ?? []).map(c => ({ label: c.name, value: c.id }))
 ])
 </script>
