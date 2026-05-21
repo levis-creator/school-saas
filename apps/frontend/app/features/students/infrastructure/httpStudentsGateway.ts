@@ -2,10 +2,13 @@ import type { ApiClient } from '~/core/http/types'
 import type { StudentsGateway } from '~/features/students/application/ports'
 import type {
   ClassListItem,
+  CreateStudentInput,
   ListStudentsParams,
   Paginated,
   Student,
-  StudentListItem
+  StudentListItem,
+  TransferStudentInput,
+  UpdateStudentInput
 } from '~/features/students/domain/types'
 
 export function createHttpStudentsGateway(api: ApiClient): StudentsGateway {
@@ -27,6 +30,15 @@ export function createHttpStudentsGateway(api: ApiClient): StudentsGateway {
     },
     async listClasses() {
       return await api<ClassListItem[]>('/students/classes')
+    },
+    async createStudent(input: CreateStudentInput) {
+      return await api<Student>('/students', { method: 'POST', body: input })
+    },
+    async updateStudent(id: string, input: UpdateStudentInput) {
+      return await api<Student>(`/students/${id}`, { method: 'PATCH', body: input })
+    },
+    async transferStudent(id: string, input: TransferStudentInput) {
+      return await api<Student>(`/students/${id}/transfer`, { method: 'POST', body: input })
     }
   }
 }

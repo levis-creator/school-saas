@@ -7,7 +7,7 @@ const access = useAccess({ can: 'students.read', feature: 'feature:students' })
 const route = useRoute()
 const id = computed(() => String(route.params.id))
 
-const { data: student, pending, error } = useStudent(id)
+const { data: student, pending, error, refresh } = useStudent(id)
 const { data: classes } = useClasses()
 
 useSeoMeta({
@@ -46,6 +46,24 @@ const notFound = computed(() => {
             variant="ghost"
             aria-label="Back to students"
           />
+        </template>
+        <template #right>
+          <div v-if="student" class="flex items-center gap-2">
+            <AccessButton
+              can="students.write"
+              feature="feature:students"
+              :to="`/students/${student.id}/edit`"
+              icon="i-lucide-pencil"
+              label="Edit"
+              color="neutral"
+              variant="outline"
+            />
+            <StudentActions
+              :student="student"
+              :classes="classes ?? []"
+              @changed="refresh"
+            />
+          </div>
         </template>
       </UDashboardNavbar>
     </template>

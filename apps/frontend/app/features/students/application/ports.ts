@@ -1,9 +1,12 @@
 import type {
   ClassListItem,
+  CreateStudentInput,
   ListStudentsParams,
   Paginated,
   Student,
-  StudentListItem
+  StudentListItem,
+  TransferStudentInput,
+  UpdateStudentInput
 } from '~/features/students/domain/types'
 
 export interface StudentsGateway {
@@ -13,4 +16,10 @@ export interface StudentsGateway {
   getStudent(id: string): Promise<Student>
   // GET /students/classes — read-only class list for the filter/picker.
   listClasses(): Promise<ClassListItem[]>
+  // POST /students — create a student, returns the created record.
+  createStudent(input: CreateStudentInput): Promise<Student>
+  // PATCH /students/{id} — update basic fields, returns the updated record.
+  updateStudent(id: string, input: UpdateStudentInput): Promise<Student>
+  // POST /students/{id}/transfer — move to a different class.
+  transferStudent(id: string, input: TransferStudentInput): Promise<Student>
 }

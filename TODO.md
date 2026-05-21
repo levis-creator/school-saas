@@ -1,6 +1,6 @@
 # Soma — Path to Production
 
-Ordered checklist. Each phase unblocks the next; don't jump ahead. Status as of 2026-05-20 against the audit at the bottom.
+Ordered checklist. Each phase unblocks the next; don't jump ahead. Status as of 2026-05-21 against the audit at the bottom.
 
 Apps: `backend` (.NET API), `platform-admin` (admin SPA), `frontend` (tenant SPA), `marketing` (public site), `docs` (help).
 
@@ -10,10 +10,10 @@ Apps: `backend` (.NET API), `platform-admin` (admin SPA), `frontend` (tenant SPA
 
 Small finishes for what's already in-flight. Ship this before starting a new module.
 
-- [ ] **Commit the school feature override branch.** Backend (controller, service, entity, migration, integration tests), platform-admin frontend (full feature folder + page), and permission-guard primitives are all uncommitted. One PR.
-- [ ] **Surface 503 feature-disabled on tenant `frontend`.** The override flow has no user-visible effect today — when the backend returns 503 with a maintenance message, intercept in `useApi()` and render a friendly inline state. Otherwise the platform-admin override feature is a tree falling in an empty forest.
-- [ ] **Mirror permission-guard primitives into `apps/frontend/app/core/auth/`.** `useFeature`, `useAccess`, `<PermissionGuard>`, `v-can`, `<AccessButton>`. Mechanical port; needed by every tenant module that follows.
-- [ ] **Clean up the 55 pre-existing lint errors** across `platform-invoices/`, `platform-schools/`, `platform-subscriptions/` components and pages. Most are `vue/singleline-html-element-content-newline` and auto-fixable with `pnpm lint --fix`.
+- [x] **Commit the school feature override branch.** Backend (controller, service, entity, migration, integration tests), platform-admin frontend (full feature folder + page), and permission-guard primitives are all uncommitted. One PR.
+- [x] **Surface 503 feature-disabled on tenant `frontend`.** The override flow has no user-visible effect today — when the backend returns 503 with a maintenance message, intercept in `useApi()` and render a friendly inline state. Otherwise the platform-admin override feature is a tree falling in an empty forest.
+- [x] **Mirror permission-guard primitives into `apps/frontend/app/core/auth/`.** `useFeature`, `useAccess`, `<PermissionGuard>`, `v-can`, `<AccessButton>`. Mechanical port; needed by every tenant module that follows.
+- [x] **Clean up the 55 pre-existing lint errors** across `platform-invoices/`, `platform-schools/`, `platform-subscriptions/` components and pages. Most are `vue/singleline-html-element-content-newline` and auto-fixable with `pnpm lint --fix`.
 
 ---
 
@@ -24,8 +24,8 @@ Backend controllers exist for every module below; the gap is the tenant UI. Buil
 - [ ] **Students module UI** ([Soma.Modules.Students/Controllers/StudentsController.cs](apps/backend/src/Soma.Modules.Students/Controllers/StudentsController.cs))
   - [x] List + search + filter by class (read-path PR; added `GET /students/classes` to power the filter)
   - [x] Detail page (profile + status). Guardians deferred — `StudentResponseDto` has no guardians field yet.
-  - [ ] Create + edit (basic fields only; photo upload deferred)
-  - [ ] Transfer + status changes
+  - [x] Create + edit (basic fields only; photo upload deferred). Exposed `Xmin` on `StudentResponseDto` so the client can drive optimistic-concurrency writes — also unblocks Transfer below.
+  - [x] Transfer + status changes
   - [ ] Photo upload (depends on `IStorageService` being wired in dev — verify)
 - [ ] **Attendance module UI** ([Soma.Modules.Attendance/](apps/backend/src/Soma.Modules.Attendance/))
   - Daily register per class (the screen teachers will live in)

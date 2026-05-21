@@ -52,6 +52,15 @@ const classOptions = computed(() => [
         <template #leading>
           <UDashboardSidebarCollapse />
         </template>
+        <template #right>
+          <AccessButton
+            can="students.write"
+            feature="feature:students"
+            to="/students/new"
+            icon="i-lucide-plus"
+            label="New student"
+          />
+        </template>
       </UDashboardNavbar>
     </template>
 

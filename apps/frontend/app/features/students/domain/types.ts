@@ -80,6 +80,42 @@ export interface Student {
   status: StudentStatus
   currentClassId: string | null
   photoUrl: string | null
+  // Optimistic-concurrency token echoed back on update/transfer; a stale value
+  // is rejected by the backend with 409.
+  xmin: number
+}
+
+// Payload for POST /students. Mirrors CreateStudentDto. dateOfBirth is a
+// "yyyy-MM-dd" string; gender is the integer enum.
+export interface CreateStudentInput {
+  admissionNumber: string
+  firstName: string
+  lastName: string
+  middleName: string | null
+  dateOfBirth: string
+  gender: Gender
+  currentClassId: string | null
+}
+
+// Payload for POST /students/{id}/transfer. Mirrors TransferStudentDto: moves
+// the student to a different class. xmin is the token read from the student.
+export interface TransferStudentInput {
+  targetClassId: string
+  xmin: number
+}
+
+// Payload for PATCH /students/{id}. Mirrors UpdateStudentDto. Admission number
+// and class are not editable here (class moves via the transfer endpoint);
+// status is carried through unchanged by the basic-fields edit form. xmin is
+// the token read from the student being edited.
+export interface UpdateStudentInput {
+  firstName: string
+  lastName: string
+  middleName: string | null
+  dateOfBirth: string
+  gender: Gender
+  status: StudentStatus
+  xmin: number
 }
 
 // Mirrors ClassListItemDto from GET /students/classes.

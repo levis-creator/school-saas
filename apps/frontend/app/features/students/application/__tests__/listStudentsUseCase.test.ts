@@ -11,7 +11,10 @@ function gateway(listStudents: StudentsGateway['listStudents']): StudentsGateway
   return {
     listStudents,
     getStudent: vi.fn(),
-    listClasses: vi.fn()
+    listClasses: vi.fn(),
+    createStudent: vi.fn(),
+    updateStudent: vi.fn(),
+    transferStudent: vi.fn()
   }
 }
 

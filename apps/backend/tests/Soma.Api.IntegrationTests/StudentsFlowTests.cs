@@ -40,6 +40,8 @@ public sealed class StudentsFlowTests
         var created = await createResp.Content.ReadFromJsonAsync<StudentResponseDto>();
         Assert.NotNull(created);
         Assert.Equal(admission, created!.AdmissionNumber);
+        // Xmin must be exposed so the client can drive update/transfer.
+        Assert.True(created.Xmin > 0);
 
         var getResp = await client.GetAsync($"/students/{created.Id}");
         getResp.EnsureSuccessStatusCode();
@@ -88,11 +90,8 @@ public sealed class StudentsFlowTests
         createResp.EnsureSuccessStatusCode();
         var created = (await createResp.Content.ReadFromJsonAsync<StudentResponseDto>())!;
 
-        var refreshed = await GetStudent(client, created.Id);
-        var xmin = await GetCurrentXmin(created.Id);
-
         var transferResp = await client.PostAsJsonAsync($"/students/{created.Id}/transfer",
-            new TransferStudentDto(classB, xmin));
+            new TransferStudentDto(classB, created.Xmin));
         transferResp.EnsureSuccessStatusCode();
         var transferred = (await transferResp.Content.ReadFromJsonAsync<StudentResponseDto>())!;
         Assert.Equal(classB, transferred.CurrentClassId);
@@ -114,7 +113,7 @@ public sealed class StudentsFlowTests
         createResp.EnsureSuccessStatusCode();
         var created = (await createResp.Content.ReadFromJsonAsync<StudentResponseDto>())!;
 
-        var goodXmin = await GetCurrentXmin(created.Id);
+        var goodXmin = created.Xmin;
 
         // First update bumps Xmin.
         var firstUpdate = await client.PatchAsJsonAsync($"/students/{created.Id}",
@@ -253,13 +252,4 @@ public sealed class StudentsFlowTests
         }
     }
 
-    private async Task<StudentResponseDto> GetStudent(HttpClient client, Guid id) =>
-        (await (await client.GetAsync($"/students/{id}")).Content.ReadFromJsonAsync<StudentResponseDto>())!;
-
-    private async Task<uint> GetCurrentXmin(Guid id)
-    {
-        await using var admin = _pg.CreateAdminContext();
-        var s = await admin.Students.IgnoreQueryFilters().FirstAsync(x => x.Id == id);
-        return s.Xmin;
-    }
 }
