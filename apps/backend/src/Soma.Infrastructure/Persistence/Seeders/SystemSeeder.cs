@@ -405,11 +405,19 @@ public sealed class SystemSeeder
     private async Task SeedDevSampleDataAsync(School school, CancellationToken ct)
     {
         await EnsureSchoolUserAsync(school, "teacher@kilimani.local", "Demo", "Teacher", "class_teacher", ct);
-        await EnsureSchoolUserAsync(school, "student@kilimani.local", "Demo", "Student", "student", ct);
+        var studentUser = await EnsureSchoolUserAsync(school, "student@kilimani.local", "Demo", "Student", "student", ct);
+        var parentUser = await EnsureSchoolUserAsync(school, "parent@kilimani.local", "Demo", "Parent", "parent", ct);
 
-        // Seed the roster once. If any student already exists for the school,
-        // assume the demo data is present and leave it (and any operator edits)
-        // alone.
+        await EnsureDemoRosterAsync(school, ct);
+        await EnsureDemoLinksAsync(school, studentUser.Id, parentUser.Id, ct);
+    }
+
+    // Seeds the roster once. If any student already exists for the school,
+    // assume the demo data is present and leave it (and any operator edits)
+    // alone. The student↔account and guardian links are reconciled separately
+    // (EnsureDemoLinksAsync) so they apply to an already-seeded DB too.
+    private async Task EnsureDemoRosterAsync(School school, CancellationToken ct)
+    {
         if (await _db.Students.IgnoreQueryFilters().AnyAsync(s => s.SchoolId == school.Id, ct))
         {
             return;
@@ -491,7 +499,7 @@ public sealed class SystemSeeder
         _logger.LogInformation("Reconciled dev password for {Email}", user.Email);
     }
 
-    private async Task EnsureSchoolUserAsync(
+    private async Task<User> EnsureSchoolUserAsync(
         School school, string email, string firstName, string lastName, string roleSlug, CancellationToken ct)
     {
         var user = await _db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
@@ -532,6 +540,83 @@ public sealed class SystemSeeder
             });
             await _db.SaveChangesAsync(ct);
             _logger.LogInformation("Seeded {Role} membership for {Email}", roleSlug, email);
+        }
+
+        return user;
+    }
+
+    // Wires the demo logins into the data-scoping model so the scoped roles
+    // have something to see:
+    //   - student@ is linked to ADM-001 (drives students.read.own),
+    //   - parent@ is a guardian of ADM-001 + ADM-002 (drives
+    //     students.read.children via Guardian.UserId -> StudentGuardian).
+    // Self-healing + idempotent: it reconciles links on every run, so a dev DB
+    // seeded before these links existed picks them up without a wipe. No-ops if
+    // the roster isn't present.
+    private async Task EnsureDemoLinksAsync(
+        School school, Guid studentUserId, Guid parentUserId, CancellationToken ct)
+    {
+        var byAdmission = await _db.Students
+            .IgnoreQueryFilters()
+            .Where(s => s.SchoolId == school.Id)
+            .ToDictionaryAsync(s => s.AdmissionNumber, ct);
+
+        if (!byAdmission.TryGetValue("ADM-001", out var firstBorn))
+        {
+            return; // roster not seeded — nothing to link.
+        }
+
+        // Own-record link: student@ IS ADM-001 (who is in a class already).
+        if (firstBorn.UserId != studentUserId)
+        {
+            firstBorn.UserId = studentUserId;
+            await _db.SaveChangesAsync(ct);
+            _logger.LogInformation("Linked student login to {Admission}", firstBorn.AdmissionNumber);
+        }
+
+        // Guardian linked to parent@, guarding ADM-001 + ADM-002.
+        var guardian = await _db.Set<Guardian>()
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(g => g.SchoolId == school.Id && g.UserId == parentUserId, ct);
+        if (guardian is null)
+        {
+            guardian = new Guardian
+            {
+                Id = Guid.CreateVersion7(),
+                SchoolId = school.Id,
+                FirstName = "Mary",
+                LastName = "Mwangi",
+                Phone = "+254700000001",
+                Email = "parent@kilimani.local",
+                Relationship = "Mother",
+                UserId = parentUserId,
+                CreatedAt = DateTimeOffset.UtcNow,
+            };
+            _db.Set<Guardian>().Add(guardian);
+            await _db.SaveChangesAsync(ct);
+            _logger.LogInformation("Seeded guardian linked to parent login");
+        }
+
+        foreach (var admission in new[] { "ADM-001", "ADM-002" })
+        {
+            if (!byAdmission.TryGetValue(admission, out var student))
+            {
+                continue;
+            }
+            var alreadyLinked = await _db.Set<StudentGuardian>()
+                .IgnoreQueryFilters()
+                .AnyAsync(sg => sg.StudentId == student.Id && sg.GuardianId == guardian.Id, ct);
+            if (!alreadyLinked)
+            {
+                _db.Set<StudentGuardian>().Add(new StudentGuardian
+                {
+                    SchoolId = school.Id,
+                    StudentId = student.Id,
+                    GuardianId = guardian.Id,
+                    IsPrimaryContact = admission == "ADM-001",
+                });
+                await _db.SaveChangesAsync(ct);
+            }
         }
     }
 }
