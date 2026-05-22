@@ -15,6 +15,7 @@ function student(): Student {
     status: StudentStatus.Active,
     currentClassId: 'c1',
     photoUrl: null,
+    userId: null,
     xmin: 3
   }
 }

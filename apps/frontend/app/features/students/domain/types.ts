@@ -83,6 +83,9 @@ export interface Student {
   // Optimistic-concurrency token echoed back on update/transfer; a stale value
   // is rejected by the backend with 409.
   xmin: number
+  // Linked user account (the student's own login), or null. Drives the
+  // student role's own-record data scope.
+  userId: string | null
 }
 
 // Payload for POST /students. Mirrors CreateStudentDto. dateOfBirth is a

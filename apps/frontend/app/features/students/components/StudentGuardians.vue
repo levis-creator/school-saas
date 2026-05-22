@@ -9,6 +9,7 @@ const props = defineProps<{ studentId: string }>()
 const studentId = computed(() => props.studentId)
 const { data: guardians, pending, error, refresh } = useGuardians(studentId)
 const { unlink } = useGuardianMutations()
+const { setGuardianUser } = useAccountLink()
 const toast = useToast()
 
 const rows = computed<Guardian[]>(() => guardians.value ?? [])
@@ -23,6 +24,25 @@ const removeOpen = ref(false)
 const removing = ref<Guardian | null>(null)
 const removeSubmitting = ref(false)
 const removeError = ref<string | null>(null)
+
+const accountOpen = ref(false)
+const linkingGuardian = ref<Guardian | null>(null)
+
+function openAccount(guardian: Guardian) {
+  linkingGuardian.value = guardian
+  accountOpen.value = true
+}
+
+async function onLinkAccount(userId: string | null) {
+  if (!linkingGuardian.value) return
+  await setGuardianUser(props.studentId, linkingGuardian.value.id, userId)
+  toast.add({
+    title: userId ? 'Account linked' : 'Account unlinked',
+    color: 'success',
+    icon: 'i-lucide-check-circle'
+  })
+  await refresh()
+}
 
 function openCreate() {
   editing.value = null
@@ -127,6 +147,15 @@ async function confirmRemove() {
             >
               Primary
             </UBadge>
+            <UBadge
+              v-if="g.userId"
+              color="success"
+              variant="subtle"
+              size="sm"
+              icon="i-lucide-badge-check"
+            >
+              Account
+            </UBadge>
             <span v-if="g.relationship" class="text-xs text-muted">{{ g.relationship }}</span>
           </div>
           <div class="text-xs text-muted">
@@ -136,6 +165,16 @@ async function confirmRemove() {
           </div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
+          <AccessButton
+            can="students.write"
+            feature="feature:students"
+            :icon="g.userId ? 'i-lucide-user-cog' : 'i-lucide-user-plus'"
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            :aria-label="g.userId ? 'Manage guardian account' : 'Link guardian account'"
+            @click="openAccount(g)"
+          />
           <AccessButton
             can="students.write"
             feature="feature:students"
@@ -172,6 +211,14 @@ async function confirmRemove() {
       :student-id="studentId"
       :existing-ids="existingIds"
       @saved="refresh"
+    />
+
+    <UserPickerModal
+      v-model:open="accountOpen"
+      title="Link guardian account"
+      description="Choose the user account for this guardian. They'll sign in and see only their children."
+      :linked="Boolean(linkingGuardian?.userId)"
+      :on-submit="onLinkAccount"
     />
 
     <UModal

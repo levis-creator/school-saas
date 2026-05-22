@@ -5,10 +5,10 @@ import type { ListStudentsParams } from '~/features/students/domain/types'
 
 useSeoMeta({ title: 'Students — Soma' })
 
-// Gate the whole screen on the students feature + read permission. A 403/402
-// would otherwise only surface after the data fetch; this shows a clean
-// message up-front (and dogfoods the Phase-1 guard primitives).
-const access = useAccess({ can: 'students.read', feature: 'feature:students' })
+// Gate the whole screen on the students feature + any student read scope
+// (full, own, or children) so scoped parent/student users can reach their
+// filtered roster. A 403/402 would otherwise only surface after the fetch.
+const access = useStudentsReadAccess()
 
 const PAGE_SIZE = 25
 // Sentinel for the "no class filter" option. USelect (reka-ui) reserves the

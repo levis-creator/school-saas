@@ -11,6 +11,9 @@ export interface Guardian {
   relationship: string | null
   isPrimaryContact: boolean
   xmin: number
+  // Linked user account (the guardian's login), or null. Drives the parent
+  // role's children data scope.
+  userId: string | null
 }
 
 // Lightweight row for the "link an existing guardian" picker (GET /guardians).

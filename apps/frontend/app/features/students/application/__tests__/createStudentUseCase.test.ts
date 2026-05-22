@@ -15,6 +15,7 @@ function student(): Student {
     status: 0,
     currentClassId: null,
     photoUrl: null,
+    userId: null,
     xmin: 1
   }
 }

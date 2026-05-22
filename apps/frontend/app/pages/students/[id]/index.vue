@@ -2,7 +2,7 @@
 import { describeAccessDenial } from '~/core/auth/useAccess'
 import { fullName, genderLabel, studentPhotoSrc } from '~/features/students/domain/types'
 
-const access = useAccess({ can: 'students.read', feature: 'feature:students' })
+const access = useStudentsReadAccess()
 
 const route = useRoute()
 const id = computed(() => String(route.params.id))
@@ -171,6 +171,8 @@ const notFound = computed(() => {
             </div>
           </dl>
         </UCard>
+
+        <StudentAccountLink :student="student" @changed="refresh" />
 
         <StudentGuardians :student-id="student.id" />
       </div>
