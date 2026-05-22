@@ -9,7 +9,9 @@ const isOwner = useHasRole('school_owner')
 
 // Module nav entries are gated on the feature + read permission so a role that
 // would 403/402 on click never sees the link. Each new module appends here.
-const canStudents = useAccess({ can: 'students.read', feature: 'feature:students' })
+// Students uses the any-read-scope check (students.read / .own / .children) so
+// scoped parent/student roles get the link too — matching the page gate.
+const canStudents = useStudentsReadAccess()
 
 const primaryLinks = computed<NavigationMenuItem[]>(() => [{
   label: 'Home',
