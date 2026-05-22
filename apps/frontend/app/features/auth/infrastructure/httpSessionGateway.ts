@@ -1,4 +1,4 @@
-import type { SchoolMe, SchoolSession } from '~/features/auth/domain/types'
+import type { SchoolSession } from '~/features/auth/domain/types'
 import type { SessionGateway } from '~/features/auth/application/ports'
 import {
   AuthServiceUnavailableError,
