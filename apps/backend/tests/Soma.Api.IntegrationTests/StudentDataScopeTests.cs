@@ -110,6 +110,45 @@ public sealed class StudentDataScopeTests
         Assert.Equal(HttpStatusCode.Forbidden, resp.StatusCode);
     }
 
+    [Fact]
+    public async Task Parent_scope_handles_many_to_many_guardianship()
+    {
+        using var owner = await OwnerClient();
+        var childA = await CreateStudentAsync(owner);
+        var sharedChild = await CreateStudentAsync(owner); // guarded by both parents
+        var otherChild = await CreateStudentAsync(owner);
+
+        var parentP = Guid.NewGuid();
+        var parentQ = Guid.NewGuid();
+
+        // P guards two children (A + the shared one); Q guards the shared one +
+        // another. The shared child therefore has two guardians.
+        var guardianP = await CreateGuardianForUserAsync(parentP, childA.Id, sharedChild.Id);
+        var guardianQ = await CreateGuardianForUserAsync(parentQ, sharedChild.Id, otherChild.Id);
+
+        using var pClient = ScopedClient(parentP, "parent", SomaPermissions.StudentsReadChildren);
+        var pPage = await pClient.GetFromJsonAsync<Paginated>("/students?pageSize=200");
+        // One guardian → multiple children: P sees both A and the shared child.
+        Assert.Contains(pPage!.Items, s => s.Id == childA.Id);
+        Assert.Contains(pPage.Items, s => s.Id == sharedChild.Id);
+        Assert.DoesNotContain(pPage.Items, s => s.Id == otherChild.Id);
+
+        using var qClient = ScopedClient(parentQ, "parent", SomaPermissions.StudentsReadChildren);
+        var qPage = await qClient.GetFromJsonAsync<Paginated>("/students?pageSize=200");
+        // Multiple guardians per child: the shared child is visible to Q too,
+        // but A (guarded only by P) is not.
+        Assert.Contains(qPage!.Items, s => s.Id == sharedChild.Id);
+        Assert.Contains(qPage.Items, s => s.Id == otherChild.Id);
+        Assert.DoesNotContain(qPage.Items, s => s.Id == childA.Id);
+        Assert.Equal(HttpStatusCode.NotFound, (await qClient.GetAsync($"/students/{childA.Id}")).StatusCode);
+
+        await CleanupGuardianAsync(guardianP);
+        await CleanupGuardianAsync(guardianQ);
+        await CleanupStudentAsync(childA.Id);
+        await CleanupStudentAsync(sharedChild.Id);
+        await CleanupStudentAsync(otherChild.Id);
+    }
+
     // ---- helpers ----
 
     private HttpClient ScopedClient(Guid userId, string roleSlug, params string[] permissions)
@@ -136,6 +175,36 @@ public sealed class StudentDataScopeTests
         var student = await admin.Students.IgnoreQueryFilters().FirstAsync(s => s.Id == studentId);
         student.UserId = userId;
         await admin.SaveChangesAsync();
+    }
+
+    // Creates one guardian owned by userId and links it to every given student
+    // (one guardian → many children). Returns the guardian id.
+    private async Task<Guid> CreateGuardianForUserAsync(Guid userId, params Guid[] studentIds)
+    {
+        await using var admin = _pg.CreateAdminContext();
+        var guardian = new Guardian
+        {
+            Id = Guid.CreateVersion7(),
+            SchoolId = _pg.SeededSchoolId,
+            FirstName = "Parent",
+            LastName = "Account",
+            Phone = "+254700000098",
+            UserId = userId,
+            CreatedAt = DateTimeOffset.UtcNow,
+        };
+        admin.Guardians.Add(guardian);
+        foreach (var studentId in studentIds)
+        {
+            admin.StudentGuardians.Add(new StudentGuardian
+            {
+                SchoolId = _pg.SeededSchoolId,
+                StudentId = studentId,
+                GuardianId = guardian.Id,
+                IsPrimaryContact = false,
+            });
+        }
+        await admin.SaveChangesAsync();
+        return guardian.Id;
     }
 
     private async Task<Guid> LinkGuardianToUserAsync(Guid studentId, Guid userId)
